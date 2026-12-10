@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionFromRequest } from '@/lib/auth';
+import { getISTDateKey, getISTDayBounds } from '@/lib/ist';
 
 export async function GET(request: NextRequest) {
   try {
@@ -141,26 +142,31 @@ export async function GET(request: NextRequest) {
     const maxActivity = Math.max(...activityCounts, 5); 
     const weeklyActivity = activityCounts.map(count => `${Math.round((count / maxActivity) * 100)}%`);
 
-    // 6. Rank Calculation
+    // 6. Rank Calculation (by Net XP merit, unaffected by store redemptions)
     const currentUser = await prisma.user.findUnique({
       where: { id: userId },
-      select: { xp: true }
+      select: { netXp: true, xp: true }
     });
-    
-    const userXp = currentUser?.xp || 0;
+
+    const userNetXp = currentUser?.netXp ?? currentUser?.xp ?? 0;
     const usersWithHigherXp = await prisma.user.count({
-      where: { xp: { gt: userXp } }
+      where: { netXp: { gt: userNetXp } }
     });
     const rank = usersWithHigherXp + 1;
 
-    // 7. Check if Daily Practice is completed today
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
+    // 7. Check if Daily Practice is completed today (IST date)
+    const todayIST = getISTDateKey();
+    const { start: startOfTodayIST } = getISTDayBounds(todayIST);
     const dailySubmissionsToday = await prisma.testSubmission.count({
       where: {
         userId,
-        mode: 'daily',
-        createdAt: { gte: startOfToday }
+        mode: { in: ['daily', 'quiz'] },
+        isValidAttempt: true,
+        isTechnicalFailure: false,
+        OR: [
+          { istDate: todayIST },
+          { istDate: null, createdAt: { gte: startOfTodayIST } }
+        ]
       }
     });
     const hasCompletedDaily = dailySubmissionsToday > 0;

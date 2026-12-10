@@ -39,7 +39,7 @@
 
   <!-- Left Content: Title -->
   <text font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="42" font-weight="800" fill="#FFFFFF" letter-spacing="-0.5">
-    <tspan x="70" y="250">Mastering IP Addressing and</tspan><tspan x="70" y="298">Subnetting</tspan>
+    <tspan x="70" y="250">IPv4 Addressing and</tspan><tspan x="70" y="298">Subnetting</tspan>
   </text>
 
   <!-- Target Exam Badge / Read Time -->
@@ -57,8 +57,8 @@
           <text x="195" y="70" fill="#7DD3FC" font-family="monospace" font-size="20" font-weight="bold" text-anchor="middle">192.168.1.0 /24</text>
           <g fill="#38BDF8" font-family="monospace" font-size="14" opacity="0.9">
             <text x="50" y="120">Subnet: 255.255.255.0</text>
-            <text x="50" y="150">Block Size: 2^(32 - n)</text>
-            <text x="50" y="180">Usable Hosts: 2^h - 2</text>
+            <text x="50" y="150">Block Size: 256</text>
+            <text x="50" y="180">Usable Hosts: 254</text>
             <text x="50" y="210">Network ID: .0</text>
             <text x="50" y="240">Broadcast ID: .255</text>
           </g>

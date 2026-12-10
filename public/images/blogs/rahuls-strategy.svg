@@ -34,12 +34,12 @@
 
     <!-- Category Pill -->
     <rect x="235" y="0" width="180" height="38" rx="19" fill="#EAB308" fill-opacity="0.25" stroke="#FACC15" stroke-width="1.5"/>
-    <text x="325" y="24" fill="#FEF08A" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="bold" letter-spacing="1.5" text-anchor="middle">SUCCESS STORY</text>
+    <text x="325" y="24" fill="#FEF08A" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="bold" letter-spacing="1.5" text-anchor="middle">STUDY STRATEGY</text>
   </g>
 
   <!-- Left Content: Title -->
   <text font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="42" font-weight="800" fill="#FFFFFF" letter-spacing="-0.5">
-    <tspan x="70" y="250">From 45 Marks to Rank #12:</tspan><tspan x="70" y="298">Rahul&apos;s Strategy</tspan>
+    <tspan x="70" y="250">How to Review Mock Tests</tspan><tspan x="70" y="298">and Fix Weak Topics</tspan>
   </text>
 
   <!-- Target Exam Badge / Read Time -->
@@ -49,23 +49,20 @@
     <text x="46" y="32" fill="#E2E8F0" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">Gujarat Police WPSI &amp; GPSC Technical Exam Prep</text>
   </g>
 
-  <!-- Right Visual Component -->
-  
-        <g transform="translate(740, 150)">
-          <!-- Topper Trophy / 90 Days Growth Graph -->
-          <rect x="30" y="30" width="320" height="230" rx="16" fill="#EAB308" fill-opacity="0.15" stroke="#FACC15" stroke-width="2"/>
-          <!-- Trend Graph line -->
-          <polyline points="60,200 120,170 180,180 240,110 300,70" fill="none" stroke="#FACC15" stroke-width="4"/>
-          <circle cx="60" cy="200" r="6" fill="#EF4444"/>
-          <text x="60" y="225" fill="#EF4444" font-family="system-ui" font-size="12" font-weight="bold" text-anchor="middle">45 M</text>
-          <circle cx="300" cy="70" r="8" fill="#FEF08A"/>
-          <text x="300" y="55" fill="#FEF08A" font-family="system-ui" font-size="14" font-weight="bold" text-anchor="middle">Rank #12 (85+)</text>
-          <!-- Trophy Icon -->
-          <path d="M 160,110 L 200,110 L 200,140 Q 200,160 180,165 Q 160,160 160,140 Z" fill="#FEF08A" opacity="0.8"/>
-          <rect x="175" y="165" width="10" height="15" fill="#FEF08A"/>
-          <rect x="165" y="180" width="30" height="8" rx="2" fill="#FEF08A"/>
-          <text x="190" y="245" fill="#FFFFFF" font-family="system-ui" font-size="13" font-weight="bold" text-anchor="middle">90-Day Strategy Blueprint</text>
-        </g>
+  <g transform="translate(740, 160)" font-family="system-ui, sans-serif" font-size="21" font-weight="bold">
+    <rect width="350" height="276" rx="18" fill="#EAB308" fill-opacity="0.15" stroke="#FACC15" stroke-width="2"/>
+    <g fill="#FEF08A">
+      <circle cx="42" cy="58" r="16"/><circle cx="42" cy="138" r="16"/><circle cx="42" cy="218" r="16"/>
+    </g>
+    <g fill="#1E1805" text-anchor="middle" font-size="16">
+      <text x="42" y="64">1</text><text x="42" y="144">2</text><text x="42" y="224">3</text>
+    </g>
+    <g fill="#FFFFFF">
+      <text x="76" y="65">Log mistakes</text>
+      <text x="76" y="145">Practise weak topics</text>
+      <text x="76" y="225">Retest</text>
+    </g>
+  </g>
 
   <!-- Bottom Accent Gradient Line -->
   <rect x="0" y="622" width="1200" height="8" fill="url(#primaryGrad)"/>

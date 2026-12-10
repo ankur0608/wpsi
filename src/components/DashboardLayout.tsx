@@ -15,7 +15,11 @@ interface DashboardLayoutProps {
 const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
   const pathname = usePathname();
 
-  const isAuthPage = ['/', '/login', '/register', '/forgot-password', '/reset-password', '/faq', '/terms', '/privacy', '/contact', '/about', '/features', '/pricing', '/blog', '/testimonials', '/cancellation', '/daily-challenge', '/support', '/government-exams'].includes(pathname) || pathname.startsWith('/blog/') || pathname.startsWith('/government-exams');
+  const isAuthPage =
+    ['/', '/login', '/register', '/forgot-password', '/reset-password', '/faq', '/terms', '/privacy', '/contact', '/about', '/features', '/pricing', '/blog', '/testimonials', '/cancellation', '/daily-challenge', '/support', '/government-exams'].includes(pathname) ||
+    pathname.startsWith('/blog/') ||
+    pathname.startsWith('/government-exams') ||
+    pathname.startsWith('/admin');
 
   return (
     <UserProvider>

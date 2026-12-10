@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionFromRequest } from '@/lib/auth';
+import { getAvailablePracticeTopics } from '@/lib/subject-access';
 
 export async function GET(
   request: NextRequest,
@@ -8,9 +9,10 @@ export async function GET(
 ) {
   try {
     const { mcqId } = await params;
+    const session = await getSessionFromRequest(request);
 
     const mcq = await prisma.mCQ.findUnique({
-      where: { id: mcqId },
+      where: { id: mcqId, topic: await getAvailablePracticeTopics(session?.userId) },
     });
 
     if (!mcq) {

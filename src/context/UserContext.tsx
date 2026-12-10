@@ -8,6 +8,14 @@ interface User {
   name: string;
   level: number;
   xp: number;
+  availableXp?: number;
+  totalEarnedXp?: number;
+  totalAssessedPenaltyXp?: number;
+  totalSpentXp?: number;
+  netXp?: number;
+  weeklyMocksCompleted?: number;
+  weeklyMocks80Plus?: number;
+  pendingCheatingViolations?: number;
   coins: number;
   streak: number;
   bestStreak: number;
@@ -21,6 +29,7 @@ interface User {
   examId?: string | null;
   exams?: any[]; // You can type this better with an Exam interface if you have one
   examPlans?: Record<string, string>;
+  purchasedSubjectIds?: string[];
 }
 
 interface UserContextType {

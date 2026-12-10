@@ -22,13 +22,13 @@ export default function BlogSection() {
               <svg className="w-3.5 h-3.5 text-primary-600" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
               </svg>
-              Topper Strategies &amp; Syllabus Notes
+              Study Guides &amp; Exam Strategy
             </span>
             <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-dark-900 tracking-tight leading-tight">
-              Master the Exam with <span className="text-primary-600">Expert Deep Dives</span>
+              Explore <span className="text-primary-600">Exam Study Guides</span>
             </h2>
             <p className="mt-4 text-base sm:text-lg text-dark-600 leading-relaxed">
-              From repeated technical questions to time management formulas, prepare smarter with in-depth analysis tailored for Gujarat Police WPSI and GPSC aspirants.
+              Review technical concepts, solve practice questions, and plan your preparation for Gujarat Police WPSI and GPSC exams.
             </p>
           </div>
           <div>
@@ -36,7 +36,7 @@ export default function BlogSection() {
               href="/blog"
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl font-bold text-sm bg-primary-50 text-primary-700 hover:bg-primary-100 transition-all border border-primary-200 hover:-translate-y-0.5 group"
             >
-              <span>View All 40+ Guides</span>
+              <span>View All Guides</span>
               <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
               </svg>
@@ -58,7 +58,7 @@ export default function BlogSection() {
                     fill
                     unoptimized
                     src={post.imageUrl}
-                    alt={post.title}
+                    alt={post.imageAlt ?? post.title}
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
@@ -117,7 +117,7 @@ export default function BlogSection() {
             </div>
             <div>
               <h4 className="font-display font-bold text-base sm:text-lg text-dark-900">Direct Syllabus Prep &amp; Practice</h4>
-              <p className="text-xs sm:text-sm text-dark-600">Jump directly into our question bank calibrated to past 10 years papers.</p>
+              <p className="text-xs sm:text-sm text-dark-600">Find practice questions, timed mock tests, and study notes.</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2.5 w-full md:w-auto justify-start md:justify-end">

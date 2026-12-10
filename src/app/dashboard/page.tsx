@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useUser } from "@/context/UserContext";
 import { subjectMeta, defaultMeta } from "@/lib/subjectMeta";
+import { msUntilISTMidnight } from "@/lib/ist";
 
 export default function Dashboard() {
   const { user, loading: userLoading, switchExam } = useUser();
@@ -22,23 +23,19 @@ export default function Dashboard() {
   });
   const [loadingStats, setLoadingStats] = useState(true);
   const [timeLeft, setTimeLeft] = useState("");
+  const [committedToday, setCommittedToday] = useState(false);
+  const [committing, setCommitting] = useState(false);
 
   useEffect(() => {
     const updateTime = () => {
-      const now = new Date();
-      const endOfDay = new Date();
-      endOfDay.setHours(23, 59, 59, 999);
-      
-      const diff = endOfDay.getTime() - now.getTime();
+      const diff = msUntilISTMidnight(new Date());
       if (diff <= 0) {
         setTimeLeft("00:00:00");
         return;
       }
-      
       const h = Math.floor(diff / (1000 * 60 * 60)).toString().padStart(2, '0');
       const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)).toString().padStart(2, '0');
       const s = Math.floor((diff % (1000 * 60)) / 1000).toString().padStart(2, '0');
-      
       setTimeLeft(`${h}:${m}:${s}`);
     };
     
@@ -46,6 +43,28 @@ export default function Dashboard() {
     const interval = setInterval(updateTime, 1000);
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    fetch('/api/rewards/summary')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (json?.success && json.data?.dailyChallenge) {
+          setCommittedToday(Boolean(json.data.dailyChallenge.committedToday));
+        }
+      })
+      .catch(() => {});
+  }, [user?.id]);
+
+  const handleCommitDaily = async () => {
+    setCommitting(true);
+    try {
+      const res = await fetch('/api/rewards/commitment', { method: 'POST' });
+      if (res.ok) setCommittedToday(true);
+    } finally {
+      setCommitting(false);
+    }
+  };
 
   // Fetch all exams
   useEffect(() => {
@@ -189,15 +208,30 @@ export default function Dashboard() {
                     <div>
                         <p className="text-[10px] text-primary-600 font-bold uppercase tracking-widest leading-none mb-1">Today's Mission</p>
                         <h2 className="font-display text-xl sm:text-2xl font-bold text-dark-800 leading-tight">Daily Quiz Challenge</h2>
-                        <p className="text-xs font-medium text-dark-500 mt-0.5">🔥 {user?.streak || 0}-day streak · <span className="text-emerald-600 font-bold">+50 XP</span> on completion</p>
+                        <p className="text-xs font-medium text-dark-500 mt-0.5">🔥 {user?.streak || 0}-day streak · <span className="text-emerald-600 font-bold">+10 to +40 XP</span> · 20 unique MCQs</p>
                     </div>
                 </div>
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
                     <div className="flex items-center gap-1.5 bg-dark-50 border border-dark-100 rounded-lg px-3 py-1.5">
                         <svg className="w-3.5 h-3.5 text-dark-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span className="text-[10px] text-dark-500 font-semibold uppercase tracking-wide">Resets in</span>
+                        <span className="text-[10px] text-dark-500 font-semibold uppercase tracking-wide">IST Reset</span>
                         <span className="countdown text-[11px] font-bold text-dark-800">{timeLeft}</span>
                     </div>
+                    {!stats.hasCompletedDaily && (
+                      <button
+                        type="button"
+                        onClick={handleCommitDaily}
+                        disabled={committedToday || committing}
+                        className={`px-3 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                          committedToday
+                            ? 'bg-amber-50 border-amber-200 text-amber-800 cursor-default'
+                            : 'bg-white border-dark-200 text-dark-700 hover:border-primary-300 hover:text-primary-700'
+                        }`}
+                        title="Explicit prior commitment: −5 XP if missed before midnight IST"
+                      >
+                        {committedToday ? 'Committed Today ✓' : committing ? 'Saving...' : 'Commit Today'}
+                      </button>
+                    )}
                     {stats.hasCompletedDaily ? (
                         <div className="flex items-center gap-2 bg-emerald-500 text-white font-bold py-2.5 px-6 rounded-xl text-sm shadow-sm cursor-not-allowed opacity-90">
                             Completed

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionFromRequest } from '@/lib/auth';
+import { getISTDateKey } from '@/lib/ist';
 import { Prisma } from '@prisma/client';
 
 export const dynamic = 'force-dynamic';
@@ -26,9 +27,9 @@ export async function GET(request: NextRequest) {
        }
     }
 
-    // Generate a daily seed based on the current date + user offset (between -1 and 1 for Postgres)
-    const today = new Date();
-    const seedStr = `${today.getUTCFullYear()}-${today.getUTCMonth() + 1}-${today.getUTCDate()}-${userSeedOffset}`;
+    // Generate a daily seed based on the current IST date + user offset
+    const istToday = getISTDateKey();
+    const seedStr = `${istToday}-${userSeedOffset}`;
     
     let hash = 0;
     for (let i = 0; i < seedStr.length; i++) {

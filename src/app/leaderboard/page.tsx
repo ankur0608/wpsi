@@ -12,7 +12,7 @@ export default function LeaderboardPage() {
 
   const [userStats, setUserStats] = useState<any>(null);
 
-  const currentXp = userStats?.xp ?? user?.xp ?? 0;
+  const currentXp = userStats?.xp ?? user?.netXp ?? user?.xp ?? 0;
   const { currentLevel, nextLevel, progress } = getUserLevel(currentXp);
 
   const [leaderboardData, setLeaderboardData] = useState<any[]>([]);
@@ -92,7 +92,7 @@ export default function LeaderboardPage() {
                   <div className="flex justify-between items-end mb-2">
                     <p className="text-[10px] text-primary-600 font-bold uppercase tracking-widest">Level Progress</p>
                     <span className="text-xs font-bold text-primary-700 bg-primary-100 px-2 py-0.5 rounded-md">
-                      {currentXp.toLocaleString()} / {nextLevel ? nextLevel.xpRequired.toLocaleString() : 'MAX'} XP
+                      {currentXp.toLocaleString()} / {nextLevel ? nextLevel.xpRequired.toLocaleString() : '10,000+'} Net XP
                     </span>
                   </div>
                   
@@ -103,11 +103,10 @@ export default function LeaderboardPage() {
                   <div className="flex justify-between items-center text-xs font-bold text-dark-600">
                     <span className="flex items-center gap-1.5 text-primary-900">
                       <span className="text-lg leading-none">{currentLevel.icon}</span> 
-                      {currentLevel.name} (Lvl {currentLevel.level})
+                      {currentLevel.name} (Rank {currentLevel.level})
                     </span>
                     <span className="text-primary-600 flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-primary-100 shadow-sm">
-                      <svg className="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 10l7-7m0 0l7-7m-7-7v18"/></svg> 
-                      +{userStats?.xp ? Math.floor(userStats.xp * 0.1) : 0} XP
+                      Store purchases do not reduce rank
                     </span>
                   </div>
                 </div>
@@ -290,7 +289,7 @@ export default function LeaderboardPage() {
             </div>
 
             <div className="mt-5 pt-4 border-t border-dark-100 flex justify-center text-xs text-dark-400 font-medium">
-              <span>Ranking based on All-Time XP earned</span>
+              <span>Ranking based on Net XP merit (store redemptions do not reduce rank)</span>
             </div>
           </div>
 

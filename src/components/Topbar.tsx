@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
+import { Flame, Sparkles, Trophy } from "lucide-react";
+import XpRankIcon from "./XpRankIcon";
 import { useUser } from "@/context/UserContext";
 import { getUserLevel } from "@/lib/xp";
 
@@ -19,8 +21,9 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
   const pathname = usePathname();
   const { user, loading, logout, switchExam } = useUser();
   const displayName = user?.name?.trim() || "Profile";
-  const userXP = user?.xp || 0;
-  const { currentLevel } = getUserLevel(userXP);
+  const userNetXP = user?.netXp ?? user?.xp ?? 0;
+  const availableXP = user?.availableXp ?? 0;
+  const { currentLevel } = getUserLevel(userNetXP);
   const [openPopover, setOpenPopover] = useState<PopoverKey>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const [userRank, setUserRank] = useState<number | null>(null);
@@ -78,6 +81,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
     "/streaks": "Streaks",
     "/leaderboard": "Leaderboard",
     "/xp": "Points & XP",
+    "/rewards": "XP Store & Rewards",
     "/profile": "My Profile",
     "/settings": "Account Settings",
     "/dashboard/payments": "Payment History",
@@ -96,7 +100,8 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
     "/practice": "Sharpen Your Skills",
     "/daily-practice": "Sharpen Your Skills",
     "/leaderboard": "Top Performers & Rankings",
-    "/xp": "Your Gamification Journey",
+    "/xp": "Your Merit, Wallet & Streaks",
+    "/rewards": "Redeem XP & Track Champion Cap",
     "/profile": "Manage Your Personal Details",
     "/notifications": "Stay up to date",
     "/xp/history": "All Time Points Log",
@@ -143,8 +148,8 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
   console.log("Current comingSoonExam state:", comingSoonExam);
 
   return (
-    <header className="h-20 bg-primary-50/30 flex items-center justify-between px-4 lg:px-10 shrink-0 sticky top-0 z-30 border-b border-primary-100 shadow-sm backdrop-blur-md">
-        <div className="flex items-center gap-4 flex-1 min-w-0 pr-4">
+    <header className="h-20 bg-primary-50/30 flex items-center justify-between px-3 sm:px-4 xl:px-8 shrink-0 sticky top-0 z-30 border-b border-primary-100 shadow-sm backdrop-blur-md">
+        <div className="flex items-center gap-4 flex-1 min-w-0 pr-2 sm:pr-4">
             {/* Mobile Logo */}
             <div className="flex md:hidden items-center gap-2 shrink min-w-0">
                 <div className="w-8 h-8 rounded-lg flex items-center justify-center shadow-md shadow-primary-500/30 overflow-hidden shrink-0">
@@ -174,15 +179,21 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
                 <span className="hidden md:inline">Website</span>
             </a>
 
+            {/* Available XP Store Badge */}
+            <Link href="/rewards" className="hidden sm:flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl text-amber-800 transition-all text-xs font-bold shadow-sm hover:scale-105" title="XP Store Wallet">
+                <Sparkles aria-hidden="true" className="size-3.5 shrink-0" />
+                <span>{availableXP.toLocaleString('en-IN')} XP</span>
+            </Link>
+
             {/* Streak Header Badge */}
-            <Link href="/streaks" className="hidden sm:flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl text-amber-600 transition-all text-xs font-bold shadow-sm hover:scale-105" title="Streaks">
-                <span>🔥</span>
+            <Link href="/streaks" className="hidden sm:flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-xl text-orange-600 transition-all text-xs font-bold shadow-sm hover:scale-105" title="Streaks">
+                <Flame aria-hidden="true" className="size-3.5 shrink-0" />
                 <span className="hidden sm:inline">{user?.streak || 0} Days</span>
             </Link>
             
             {/* Leaderboard Header Badge */}
             <Link href="/leaderboard" className="hidden sm:flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 transition-all text-xs font-bold shadow-sm hover:scale-105" title="Leaderboard">
-                <span>🏆</span>
+                <Trophy aria-hidden="true" className="size-3.5 shrink-0" />
                 <span className="hidden sm:inline">{userRank ? `#${userRank}` : 'Unranked'}</span>
             </Link>
 
@@ -258,9 +269,9 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
                     <div className="w-9 h-9 shadow-sm rounded-full flex items-center justify-center text-white font-bold text-sm border border-primary-500 uppercase overflow-hidden shrink-0 bg-primary-600">
                         {loading ? "..." : user?.image ? <Image src={user.image} alt={displayName} width={36} height={36} className="w-full h-full object-cover" /> : displayName.slice(0, 2)}
                     </div>
-                    <div className="hidden lg:block text-left">
-                        <p className="text-xs font-bold text-dark-900 leading-tight">{loading ? 'Loading...' : displayName}</p>
-                        <p className="text-[10px] text-dark-500 font-medium">{currentLevel.icon} {currentLevel.name} (Lvl {currentLevel.level})</p>
+                    <div className="hidden xl:block max-w-32 min-w-0 text-left">
+                        <p className="truncate text-xs font-bold text-dark-900 leading-tight">{loading ? 'Loading...' : displayName}</p>
+                        <p className="flex items-center gap-1 whitespace-nowrap text-[10px] text-dark-500 font-medium"><XpRankIcon rank={currentLevel.name} className="size-3 shrink-0" /> {currentLevel.name} (Rank {currentLevel.level})</p>
                     </div>
                     <svg className="w-4 h-4 text-dark-400 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
                 </div>
@@ -274,6 +285,10 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
                         <Link href="/profile" className="flex items-center gap-3 px-3 py-2.5 text-sm font-semibold text-dark-700 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-colors">
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
                             My Profile
+                        </Link>
+                        <Link href="/rewards" className="flex items-center gap-3 px-3 py-2.5 text-sm font-semibold text-dark-700 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-colors">
+                            <svg className="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            XP Store & Cap
                         </Link>
                         <Link href="/xp" className="flex items-center gap-3 px-3 py-2.5 text-sm font-semibold text-dark-700 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-colors">
                             <svg className="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012-2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>

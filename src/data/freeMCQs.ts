@@ -144,3 +144,30 @@ export const freeDailyMCQs: FreeMCQ[] = [
     explanation: "The Sardar Sarovar Dam is a massive concrete gravity dam built on the Narmada river in Kevadia, Gujarat. It is a critical source of irrigation and hydroelectric power. Ukai is on the Tapi river, and Dharoi is on the Sabarmati river."
   }
 ];
+
+export const freeQuizSampleQuestions: FreeMCQ[] = [
+  {
+    id: "sample-dns",
+    subject: "Computer Networks",
+    question: "Which service looks up an IP address for a domain name such as example.org?",
+    options: { A: "DHCP", B: "DNS", C: "ARP", D: "SMTP" },
+    correctAnswer: "B",
+    explanation: "The Domain Name System (DNS) looks up records for domain names. An A record supplies an IPv4 address, and an AAAA record supplies an IPv6 address."
+  },
+  {
+    id: "sample-series-resistors",
+    subject: "Electronics",
+    question: "Two 1 kΩ resistors are connected in series across a 6 V source. What current flows through the circuit?",
+    options: { A: "1 mA", B: "2 mA", C: "3 mA", D: "6 mA" },
+    correctAnswer: "C",
+    explanation: "Resistances in series add to 2 kΩ. By Ohm’s law, current is voltage divided by resistance. Dividing 6 V by 2,000 Ω gives 0.003 A, or 3 mA."
+  },
+  {
+    id: "sample-discount",
+    subject: "Quantitative Aptitude",
+    question: "An item costs ₹800 before a 15% discount. What is its sale price?",
+    options: { A: "₹120", B: "₹640", C: "₹785", D: "₹680" },
+    correctAnswer: "D",
+    explanation: "The discount is 0.15 × ₹800 = ₹120. Subtract ₹120 from ₹800 to get the sale price of ₹680."
+  }
+];

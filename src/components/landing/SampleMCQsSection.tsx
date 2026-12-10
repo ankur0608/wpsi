@@ -1,37 +1,44 @@
+'use client';
+
 import Link from 'next/link';
+import { useLanguage } from '@/context/LanguageContext';
 import { BookOpen, ArrowRight, FileText, Compass, ShieldCheck } from 'lucide-react';
 
 const studyHubCards = [
   {
-    badge: 'Technical Paper 2',
-    title: 'Computer Networks, Electronics & Microprocessors',
+    badge: 'Technical Practice',
+    title: 'Computer Networks Study Guide',
     description:
-      'In-depth notes on the OSI model, TCP/IP, IPv4 subnetting, 8085 vs 8051, semiconductor physics, and antenna theory for WPSI & GPSC AE.',
+      'Review network layers, TCP and UDP, and IPv4 subnetting with worked examples and eight practice MCQs.',
     href: '/blog/computer-networks',
-    cta: 'Read Technical Guides',
+    cta: 'Read the Computer Networks Guide',
     icon: BookOpen,
   },
   {
     badge: 'Exam Notifications',
-    title: 'Gujarat Govt Exams Syllabus & Eligibility Hub',
+    title: 'Gujarat Government Recruitment',
     description:
-      'Check latest official exam patterns, negative marking rules, qualification criteria, and stage-wise selection details for WPSI, CCE, and GPSC.',
+      'Find the official OJAS portal for Gujarat recruitment advertisements and application instructions.',
     href: '/government-exams',
     cta: 'View Exam Hub',
     icon: Compass,
   },
-  {
-    badge: 'Daily Practice',
-    title: 'Free Daily MCQ Challenge & Concept Explanations',
-    description:
-      'Attempt today’s curated set of competitive exam MCQs in a real CBT interface with instant scoring and detailed step-by-step solutions.',
-    href: '/daily-challenge',
-    cta: 'Start Today’s Challenge',
-    icon: ShieldCheck,
-  },
 ];
 
 export default function SampleMCQsSection() {
+  const { t } = useLanguage();
+  const cards = [
+    ...studyHubCards,
+    {
+      badge: t('challengeBadge'),
+      title: t('challengeTitle'),
+      description: t('challengeSubtitle'),
+      href: '/daily-challenge',
+      cta: t('challengeButton'),
+      icon: ShieldCheck,
+    },
+  ];
+
   return (
     <section className="py-20 bg-slate-50 border-b border-dark-100 relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -45,13 +52,13 @@ export default function SampleMCQsSection() {
             Comprehensive <span className="text-primary-600">Study Guides &amp; Exam Resources</span>
           </h2>
           <p className="text-base sm:text-lg text-dark-600 leading-relaxed">
-            Access syllabus-aligned study notes, Gujarat government exam patterns, and free daily practice — all open to read with no login required.
+            Read study guides, find official Gujarat recruitment notices, and try free practice questions without signing in.
           </p>
         </div>
 
         {/* Clean 3-Card Hub */}
         <div className="grid md:grid-cols-3 gap-6 mb-10">
-          {studyHubCards.map((card) => {
+          {cards.map((card) => {
             const Icon = card.icon;
             return (
               <Link
@@ -91,7 +98,7 @@ export default function SampleMCQsSection() {
             href="/blog"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm transition-all shadow-md shadow-primary-600/20 hover:-translate-y-0.5"
           >
-            <span>Explore All 40+ Study Guides</span>
+            <span>Explore All Study Guides</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
           <Link

@@ -1,5 +1,7 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getSessionFromRequest } from '@/lib/auth';
+import { canStartMockTest, getMockTestGrants } from '@/lib/mock-test-access';
 
 export async function GET(
   req: NextRequest,
@@ -10,19 +12,29 @@ export async function GET(
     
     const mockTest = await prisma.mockTest.findUnique({
       where: { id },
-      include: {
-        questions: {
-          orderBy: { no: 'asc' }
-        }
-      }
+      select: { id: true, title: true, durationMinutes: true, planType: true, isActive: true, isComingSoon: true },
     });
 
-    if (!mockTest) {
-      return Response.json({ success: false, message: 'Mock test not found' }, { status: 404 });
+    if (!mockTest?.isActive || mockTest.isComingSoon) {
+      return Response.json({ success: false, message: 'Mock test is unavailable' }, { status: 404 });
     }
 
+    const session = await getSessionFromRequest(req);
+    const grants = await getMockTestGrants(session?.userId);
+    if (!canStartMockTest(mockTest, grants)) {
+      return Response.json(
+        { success: false, message: 'Unlock this mock test in the XP Store or with an eligible plan.' },
+        { status: session ? 403 : 401 },
+      );
+    }
+
+    const questions = await prisma.mockTestQuestion.findMany({
+      where: { mockTestId: id },
+      orderBy: { no: 'asc' },
+    });
+
     // Map questions to match the ApiMcqRow interface expected by the practice page
-    const mcqs = mockTest.questions.map(q => ({
+    const mcqs = questions.map(q => ({
       id: q.id,
       subject: mockTest.title, // Use mock test title as subject
       part: 'A',
@@ -46,8 +58,8 @@ export async function GET(
       meta: { 
         total: mcqs.length,
         durationMinutes: mockTest.durationMinutes || 120
-      } 
-    });
+      }
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (err) {
     console.error('[GET /api/mock-tests/[id]/questions]', err);
     return Response.json(

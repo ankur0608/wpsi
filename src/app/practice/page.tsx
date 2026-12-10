@@ -362,7 +362,7 @@ function MultiSelectDropdown({
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function PracticePage() {
   const searchParams = useSearchParams();
-  const { user } = useUser();
+  const { user, refreshUser } = useUser();
 
   // ── API data state ─────────────────────────────────────────────────────────
   const [mcqBank,     setMcqBank]     = useState<PracticeMcq[]>([]);
@@ -439,11 +439,14 @@ export default function PracticePage() {
     setBankError(null);
     try {
       const testId = searchParams.get('testId');
-      let url = testId ? `/api/mock-tests/${testId}/questions` : '/api/practice-mcqs?limit=500&page=1';
-      const subject = searchParams.get('subject');
-      const topic = searchParams.get('topic');
-      if (subject && subject !== 'all') url += `&subject=${encodeURIComponent(subject)}`;
-      if (topic && topic !== 'all') url += `&topic=${encodeURIComponent(topic)}`;
+      const params = new URLSearchParams({ limit: '500', page: '1' });
+      for (const name of ['subjectId', 'subject', 'topic']) {
+        const value = searchParams.get(name);
+        if (value && value !== 'all') params.set(name, value);
+      }
+      const url = testId
+        ? `/api/mock-tests/${encodeURIComponent(testId)}/questions`
+        : `/api/practice-mcqs?${params}`;
       
       const res  = await fetch(url);
       const json = await res.json() as {
@@ -593,9 +596,11 @@ export default function PracticePage() {
         ? currentSession.questions[0].subject 
         : `${modeLabel} - ${currentSession.subjects.includes('All Subjects') ? 'Mixed' : currentSession.subjects.join(', ')}`;
       
+      const testId = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('testId') : null;
       const payload = {
           title,
           mode: currentSession.mode,
+          mockTestId: testId || undefined,
           totalMarks: currentSession.questions.length,
           earnedMarks: finalResult.finalScore,
           percentage: finalResult.accuracy,
@@ -883,6 +888,7 @@ export default function PracticePage() {
         body: JSON.stringify({
           title,
           mode: session.mode,
+          mockTestId: testId || undefined,
           totalMarks: session.questions.length,
           earnedMarks: finalResult.finalScore,
           percentage: finalResult.accuracy,
@@ -923,9 +929,12 @@ export default function PracticePage() {
 
         if (data.totalXPGained !== undefined) {
           setXpEarned(data.totalXPGained);
-          setShowXpToast(true);
-          setTimeout(() => setShowXpToast(false), 5000);
+          if (data.totalXPGained !== 0) {
+            setShowXpToast(true);
+            setTimeout(() => setShowXpToast(false), 5000);
+          }
         }
+        void refreshUser();
       }
     } catch (e) {
       console.error('Failed to save test submission', e);

@@ -40,6 +40,11 @@ const nextConfig: NextConfig = {
     async redirects() {
     return [
       {
+        source: '/blog/final-week-revision-plan',
+        destination: '/blog/syllabus-90-days#final-week-checklist',
+        permanent: true,
+      },
+      {
         source: '/refund-policy',
         destination: '/cancellation',
         permanent: true,

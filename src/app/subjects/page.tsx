@@ -89,8 +89,7 @@ function SubjectsContent() {
     const hoverTextColor = finalPart === "Part A" ? "group-hover:text-primary-600" : finalPart === "Part B" ? "group-hover:text-accent-600" : "group-hover:text-dark-600";
     const progressGradient = finalPart === "Part A" ? "from-primary-500 to-primary-600" : finalPart === "Part B" ? "from-accent-500 to-orange-500" : "from-dark-500 to-dark-600";
 
-    const isFreePlan = !user?.planType || user.planType.toLowerCase() === 'free';
-    const isSubjectUnlocked = subject.isFree || !isFreePlan;
+    const ownsSubject = user?.purchasedSubjectIds?.includes(subject.id);
 
     const handleClick = (e: React.MouseEvent) => {
       if (subject.isComingSoon) {
@@ -98,7 +97,7 @@ function SubjectsContent() {
         setSelectedSubjectName(subject.name);
         setComingSoonModalOpen(true);
       }
-      // Allow navigation even if !isSubjectUnlocked so users can test the first topic
+      // Allow navigation even when the rest of the subject is locked so users can test the first topic
     };
 
     const handleShareSubject = async (e: React.MouseEvent) => {
@@ -134,9 +133,9 @@ function SubjectsContent() {
             Coming Soon
           </div>
         )}
-        {!subject.isComingSoon && subject.isFree && (
+        {!subject.isComingSoon && (subject.isFree || ownsSubject) && (
           <div className="absolute top-2 right-2 bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full z-10 uppercase tracking-widest border border-emerald-200">
-            Free
+            {subject.isFree ? 'Free' : 'Unlocked with XP'}
           </div>
         )}
 

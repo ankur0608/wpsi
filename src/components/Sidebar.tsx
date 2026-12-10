@@ -6,7 +6,8 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useUser } from "@/context/UserContext";
 import { getUserLevel } from "@/lib/xp";
-import { Home, BookOpen, ClipboardList, Search, Users, TrendingUp, BarChart3, Bookmark, UserPlus, Tag, Zap, Flame, Star, ChevronsUpDown, X, Lock } from 'lucide-react';
+import XpRankIcon from "./XpRankIcon";
+import { Home, BookOpen, ClipboardList, Search, Users, TrendingUp, BarChart3, Bookmark, UserPlus, Tag, Zap, Flame, Star, ChevronsUpDown, X, Lock, Gift, Trophy } from 'lucide-react';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -17,8 +18,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { user, loading } = useUser();
   const displayName = user?.name?.trim() || "Profile";
-  const userXP = user?.xp || 0;
-  const { currentLevel } = getUserLevel(userXP);
+  const userNetXP = user?.netXp ?? user?.xp ?? 0;
+  const { currentLevel } = getUserLevel(userNetXP);
 
   const [showExamLockModal, setShowExamLockModal] = React.useState(false);
 
@@ -127,6 +128,11 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
             <p className="text-[10px] font-bold text-dark-400 mt-6 mb-3 px-3 uppercase tracking-widest">Gamification</p>
             <nav className="space-y-1">
+                <Link href="/rewards" onClick={handleLinkClick} className={`sidebar-item ${isActive('/rewards') ? 'active' : ''} hover:bg-dark-50 font-medium flex items-center px-4 py-3.5 text-sm rounded-xl group transition-all`}>
+                    <Gift className="w-5 h-5 mr-3 group-hover:text-dark-600 transition-colors" />
+                    XP Store
+                    <span className="ml-auto text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg">{(user?.availableXp ?? 0).toLocaleString('en-IN')} XP</span>
+                </Link>
                 <Link href="/xp" onClick={handleLinkClick} className={`sidebar-item ${isActive('/xp') ? 'active' : ''} hover:bg-dark-50 font-medium flex items-center px-4 py-3.5 text-sm rounded-xl group transition-all`}>
                     <Zap className="w-5 h-5 mr-3 group-hover:text-dark-600 transition-colors" />
                     Points & XP
@@ -134,6 +140,10 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 <Link href="/streaks" onClick={handleLinkClick} className={`sidebar-item ${isActive('/streaks') ? 'active' : ''} hover:bg-dark-50 font-medium flex items-center px-4 py-3.5 text-sm rounded-xl group transition-all`}>
                     <Flame className="w-5 h-5 mr-3 group-hover:text-dark-600 transition-colors" />
                     Streak
+                </Link>
+                <Link href="/rewards?tab=champion" onClick={handleLinkClick} className={`sidebar-item hover:bg-dark-50 font-medium flex items-center px-4 py-3.5 text-sm rounded-xl group transition-all`}>
+                    <Trophy className="w-5 h-5 mr-3 group-hover:text-dark-600 transition-colors" />
+                    Champion Cap
                 </Link>
                 <Link href="/leaderboard" onClick={handleLinkClick} className={`sidebar-item ${isActive('/leaderboard') ? 'active' : ''} hover:bg-dark-50 font-medium flex items-center px-4 py-3.5 text-sm rounded-xl group transition-all`}>
                     <Star className="w-5 h-5 mr-3 group-hover:text-dark-600 transition-colors" />
@@ -152,7 +162,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 </div>
                 <div className="flex-1">
                     <p className="text-[13px] font-bold text-dark-800 leading-tight">{loading ? 'Loading...' : displayName}</p>
-                    <p className="text-[10px] text-dark-500 font-medium mb-1">{currentLevel.icon} {currentLevel.name} (Level {currentLevel.level})</p>
+                    <p className="mb-1 flex items-center gap-1 text-[10px] text-dark-500 font-medium"><XpRankIcon rank={currentLevel.name} className="size-3 shrink-0" /> {currentLevel.name} (Rank {currentLevel.level})</p>
                     <div className="inline-block bg-primary-100 text-primary-800 text-[9px] px-2 py-0.5 rounded font-bold uppercase tracking-wider border border-primary-200">
                         {user?.planType || 'Free'} Plan
                     </div>

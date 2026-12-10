@@ -39,10 +39,10 @@ export default function Referral() {
                     </div>
                 </div>
                 <div className="flex items-start gap-4 text-left p-4 rounded-2xl bg-white/5 border border-[var(--border-subtle)]">
-                    <div className="w-10 h-10 rounded-xl bg-brand-500/20 text-brand-400 flex items-center justify-center shrink-0"><i className="fa-solid fa-coins"></i></div>
+                    <div className="w-10 h-10 rounded-xl bg-brand-500/20 text-brand-400 flex items-center justify-center shrink-0"><i className="fa-solid fa-bolt"></i></div>
                     <div>
-                        <div className="text-sm font-bold text-[var(--text-primary)]">100 Bonus ExamsCoins</div>
-                        <p className="text-[10px] text-[var(--text-muted)]">Instantly credited to unlock your first chapter.</p>
+                        <div className="text-sm font-bold text-[var(--text-primary)]">XP Store &amp; Rewards</div>
+                        <p className="text-[10px] text-[var(--text-muted)]">Earn XP from daily practice to unlock study packs and mocks.</p>
                     </div>
                 </div>
                 <div className="flex items-start gap-4 text-left p-4 rounded-2xl bg-white/5 border border-[var(--border-subtle)]">

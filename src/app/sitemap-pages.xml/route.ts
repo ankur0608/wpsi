@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { getAllGovernmentExams } from '@/data/governmentExams';
 
 export const dynamic = 'force-static';
 export const revalidate = 86400; // 24 hours
@@ -8,7 +7,7 @@ export async function GET() {
   const baseUrl = 'https://mcqprepzone.online';
   const now = new Date().toISOString();
 
-  const staticPages = [
+  const allUrls = [
     { url: baseUrl, changefreq: 'daily', priority: '1.0' },
     { url: `${baseUrl}/government-exams`, changefreq: 'daily', priority: '0.95' },
     { url: `${baseUrl}/daily-challenge`, changefreq: 'daily', priority: '0.85' },
@@ -23,15 +22,6 @@ export async function GET() {
     { url: `${baseUrl}/privacy`, changefreq: 'monthly', priority: '0.4' },
     { url: `${baseUrl}/terms`, changefreq: 'monthly', priority: '0.4' },
   ];
-
-  const exams = getAllGovernmentExams();
-  const examUrls = exams.map((exam) => ({
-    url: `${baseUrl}/government-exams/${exam.id}`,
-    changefreq: 'weekly',
-    priority: '0.9',
-  }));
-
-  const allUrls = [...staticPages, ...examUrls];
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

@@ -2,9 +2,12 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import DynamicNavbar from '@/components/DynamicNavbar';
-import { blogPosts, BlogPost } from '@/data/blogs';
+import { blogPosts } from '@/data/blogs';
+import { notFound } from 'next/navigation';
 import ClientEffects from '@/components/ClientEffects';
 import FooterSection from '@/components/landing/FooterSection';
+
+export const dynamicParams = false;
 
 export async function generateStaticParams() {
   return blogPosts.map((post) => ({
@@ -16,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const resolvedParams = await params;
   const post = blogPosts.find(p => p.slug === resolvedParams.slug);
   
-  if (!post) return { title: 'Post Not Found' };
+  if (!post) notFound();
   
   const postUrl = `https://mcqprepzone.online/blog/${post.slug}`;
   const metaTitle = post.metaTitle || `${post.title} | MCQ Prep Zone`;
@@ -41,6 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       url: postUrl,
       type: 'article',
       publishedTime: postDate,
+      modifiedTime: post.updatedOn ? new Date(post.updatedOn).toISOString() : undefined,
       images: [ogImageUrl],
     },
     twitter: {
@@ -57,16 +61,7 @@ export default async function BlogSlugPage({ params }: { params: Promise<{ slug:
   const slug = resolvedParams.slug;
   const post = blogPosts.find(p => p.slug === slug);
 
-  if (!post) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-dark-50">
-        <div className="text-center">
-            <h1 className="text-2xl font-bold text-dark-900 mb-4">Blog Post Not Found</h1>
-            <Link href="/blog" className="text-primary-600 hover:underline font-semibold">Return to All Blogs</Link>
-        </div>
-      </div>
-    );
-  }
+  if (!post) notFound();
 
   const postDateIso = !isNaN(new Date(post.date).getTime()) 
     ? new Date(post.date).toISOString() 
@@ -109,7 +104,7 @@ export default async function BlogSlugPage({ params }: { params: Promise<{ slug:
     "headline": post.title,
     "image": ogImageUrl,
     "datePublished": postDateIso,
-    "dateModified": postDateIso,
+    "dateModified": post.updatedOn ? new Date(post.updatedOn).toISOString() : postDateIso,
     "author": {
       "@type": "Organization",
       "name": "MCQ Prep Zone",
@@ -210,10 +205,14 @@ export default async function BlogSlugPage({ params }: { params: Promise<{ slug:
                     {post.category}
                 </span>
                 <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-dark-900 mb-6 tracking-tight leading-tight max-w-3xl mx-auto">{post.title}</h1>
-                <div className="flex items-center justify-center gap-6 text-sm text-dark-500 font-semibold">
+                <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-dark-500 font-semibold">
                     <span className="flex items-center gap-2">
                         <svg className="w-4 h-4 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                        {post.date}
+                        {post.updatedOn ? (
+                          <time dateTime={post.updatedOn}>
+                            Updated {new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(post.updatedOn))}
+                          </time>
+                        ) : post.date}
                     </span>
                     <span className="w-1.5 h-1.5 bg-dark-300 rounded-full"></span>
                     <span className="flex items-center gap-2">
@@ -249,7 +248,7 @@ export default async function BlogSlugPage({ params }: { params: Promise<{ slug:
                       priority
                       unoptimized
                       src={post.imageUrl}
-                      alt={post.title}
+                      alt={post.imageAlt ?? post.title}
                       sizes="(max-width: 768px) 100vw, 900px"
                       className="w-full h-full object-cover"
                     />
@@ -399,24 +398,6 @@ export default async function BlogSlugPage({ params }: { params: Promise<{ slug:
 
             </div>
         </article>
-
-        {/* Newsletter CTA */}
-        <section className="py-24 bg-primary-900 text-center px-4 relative overflow-hidden">
-            <div className="absolute inset-0 opacity-20 bg-gradient-to-b from-white via-transparent to-transparent"></div>
-            <div className="relative z-10 max-w-4xl mx-auto">
-                <h2 className="font-display text-4xl md:text-5xl font-bold text-white mb-6">Never Miss an Exam Update</h2>
-                <p className="text-xl text-primary-200 mb-12 leading-relaxed">Join 50,000+ aspirants receiving our weekly Gujarat Police &amp; GPSC strategy emails.</p>
-                <form className="flex flex-col sm:flex-row justify-center gap-4 max-w-xl mx-auto">
-                    <div className="relative flex-1">
-                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                            <svg className="w-6 h-6 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
-                        </div>
-                        <input type="email" placeholder="Enter your email" className="w-full pl-12 pr-6 py-4 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/60 focus:outline-none focus:bg-white/20 focus:ring-4 focus:ring-accent-500/50 transition-all" />
-                    </div>
-                    <button type="button" className="bg-accent-500 hover:bg-accent-600 text-white px-8 py-4 rounded-xl font-bold text-lg transition-all hover:-translate-y-1 shadow-lg hover:shadow-xl shrink-0">Subscribe</button>
-                </form>
-            </div>
-        </section>
 
         {/* Common Footer */}
         <FooterSection />

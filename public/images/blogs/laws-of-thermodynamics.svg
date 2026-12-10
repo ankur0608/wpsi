@@ -49,23 +49,12 @@
     <text x="46" y="32" fill="#E2E8F0" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">Gujarat Police WPSI &amp; GPSC Technical Exam Prep</text>
   </g>
 
-  <!-- Right Visual Component -->
-  
-        <g transform="translate(740, 150)">
-          <!-- Topper Trophy / 90 Days Growth Graph -->
-          <rect x="30" y="30" width="320" height="230" rx="16" fill="#EC4899" fill-opacity="0.15" stroke="#F472B6" stroke-width="2"/>
-          <!-- Trend Graph line -->
-          <polyline points="60,200 120,170 180,180 240,110 300,70" fill="none" stroke="#F472B6" stroke-width="4"/>
-          <circle cx="60" cy="200" r="6" fill="#EF4444"/>
-          <text x="60" y="225" fill="#EF4444" font-family="system-ui" font-size="12" font-weight="bold" text-anchor="middle">45 M</text>
-          <circle cx="300" cy="70" r="8" fill="#FB7185"/>
-          <text x="300" y="55" fill="#FB7185" font-family="system-ui" font-size="14" font-weight="bold" text-anchor="middle">Rank #12 (85+)</text>
-          <!-- Trophy Icon -->
-          <path d="M 160,110 L 200,110 L 200,140 Q 200,160 180,165 Q 160,160 160,140 Z" fill="#FB7185" opacity="0.8"/>
-          <rect x="175" y="165" width="10" height="15" fill="#FB7185"/>
-          <rect x="165" y="180" width="30" height="8" rx="2" fill="#FB7185"/>
-          <text x="190" y="245" fill="#FFFFFF" font-family="system-ui" font-size="13" font-weight="bold" text-anchor="middle">90-Day Strategy Blueprint</text>
-        </g>
+  <g transform="translate(770, 180)" font-family="system-ui, sans-serif">
+    <rect width="320" height="230" rx="16" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="2"/>
+    <text x="32" y="60" fill="#FFFFFF" font-size="20" font-weight="600">Heat and work</text>
+    <text x="32" y="122" fill="#FFFFFF" font-size="20" font-weight="600">Energy conservation</text>
+    <text x="32" y="184" fill="#FFFFFF" font-size="20" font-weight="600">Entropy</text>
+  </g>
 
   <!-- Bottom Accent Gradient Line -->
   <rect x="0" y="622" width="1200" height="8" fill="url(#primaryGrad)"/>

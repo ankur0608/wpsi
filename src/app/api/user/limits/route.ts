@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionFromRequest } from '@/lib/auth';
+import { getISTDateKey, getISTDayBounds } from '@/lib/ist';
 
 export async function GET(request: NextRequest) {
   try {
@@ -23,9 +24,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    // Get today's date at midnight
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // Get today's IST midnight
+    const todayIST = getISTDateKey();
+    const { start: today } = getISTDayBounds(todayIST);
 
     // Sum up MCQs solved today
     const submissionsToday = await prisma.testSubmission.findMany({

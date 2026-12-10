@@ -5,6 +5,7 @@ import { useUser } from '@/context/UserContext';
 
 export default function Test() {
   const { user } = useUser();
+  const userId = user?.id;
   const [mockTests, setMockTests] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [planFilter, setPlanFilter] = useState('all');
@@ -44,7 +45,7 @@ export default function Test() {
     }, 400);
 
     return () => clearTimeout(timeoutId);
-  }, [searchTerm]);
+  }, [searchTerm, userId]);
 
   useEffect(() => {
     fetch('/api/exams')
@@ -168,17 +169,8 @@ export default function Test() {
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
             {filteredTests.map((test, index) => {
-              const userPlan = user?.planType?.toLowerCase() || 'free';
               const testPlan = test.planType?.toLowerCase() || 'free';
-              
-              let isLocked = false;
-              if (userPlan.includes('elite')) {
-                  isLocked = false;
-              } else if (userPlan.includes('pro')) {
-                  isLocked = testPlan === 'elite';
-              } else {
-                  isLocked = testPlan !== 'free';
-              }
+              const isLocked = !test.canStart;
 
               // Styling based on test plan
               let theme = {
@@ -216,10 +208,17 @@ export default function Test() {
               return (
                 <div key={test.id} className={`bg-white rounded-2xl p-6 border-2 transition-all duration-300 flex flex-col h-full hover:-translate-y-1 hover:shadow-xl ${theme.border} ${isLocked ? 'opacity-80' : ''}`}>
                     <div className="flex items-center justify-between mb-5">
-                        <span className={`inline-flex items-center text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-widest ${theme.badge}`}>
-                            {theme.badgeIcon}
-                            {theme.badgeText}
-                        </span>
+                        <div className="flex items-center gap-2">
+                            <span className={`inline-flex items-center text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-widest ${theme.badge}`}>
+                                {theme.badgeIcon}
+                                {theme.badgeText}
+                            </span>
+                            {test.isWeeklyMock && (
+                                <span className="inline-flex items-center text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-widest bg-amber-50 text-amber-700 border border-amber-200">
+                                    Weekly Mock · XP
+                                </span>
+                            )}
+                        </div>
                         <span className="text-xs font-semibold text-dark-500 flex items-center gap-1.5">
                             <svg className="w-4 h-4 text-dark-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> 
                             {test.durationMinutes || 60} Mins
@@ -250,7 +249,7 @@ export default function Test() {
                         
                         {isLocked ? (
                             <button className="bg-dark-100 text-dark-500 font-bold py-1.5 px-4 rounded-lg text-sm flex items-center gap-1 cursor-not-allowed" disabled>
-                                Locked <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                                {test.isComingSoon ? 'Coming soon' : 'Locked'} <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
                             </button>
                         ) : (
                             <Link href={`/practice?mode=mock&testId=${test.id}&auto=true`} className={`${theme.btn} font-bold py-1.5 px-4 rounded-lg transition-colors text-sm shadow-sm flex items-center gap-1`}>

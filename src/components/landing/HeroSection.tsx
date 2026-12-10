@@ -1,32 +1,9 @@
 "use client";
-import React, { useEffect, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useLanguage } from '@/context/LanguageContext';
 
 export default function HeroSection() {
   const { t } = useLanguage();
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    const checkSession = async () => {
-      try {
-        const response = await fetch('/api/auth/session', { cache: 'no-store' });
-        if (!active) return;
-        if (response.ok) {
-          const json = await response.json();
-          if (json.data) setIsLoggedIn(true);
-        }
-      } catch (error) {
-        console.error('Failed to check session:', error);
-      }
-    };
-    checkSession();
-    return () => { active = false; };
-  }, []);
-
-  const ctaLink = isLoggedIn ? '/dashboard' : '/login';
 
   return (
     <>
@@ -88,7 +65,7 @@ export default function HeroSection() {
             </p>
             
             <div className="flex flex-col sm:flex-row justify-center gap-5 items-center">
-                <Link href={ctaLink} className="w-full sm:w-auto bg-primary-600 hover:bg-primary-700 text-white px-10 py-4 rounded-2xl font-bold text-lg transition-all hover:-translate-y-1 shadow-[0_15px_30px_rgba(37,99,235,0.25)] flex items-center justify-center gap-2 group cursor-pointer">
+                <Link href="/daily-challenge" className="w-full sm:w-auto bg-primary-600 hover:bg-primary-700 text-white px-10 py-4 rounded-2xl font-bold text-lg transition-all hover:-translate-y-1 shadow-[0_15px_30px_rgba(37,99,235,0.25)] flex items-center justify-center gap-2 group cursor-pointer">
                     {t('heroStartFree')}
                     <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                 </Link>
@@ -96,8 +73,7 @@ export default function HeroSection() {
                     {t('heroExploreExams')}
                 </Link>
             </div>
-            
-            
+            <p className="mt-4 text-sm font-medium text-dark-600">{t('challengeBadge')}</p>
         </div>
     </header>
     

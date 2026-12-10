@@ -32,7 +32,7 @@ export default function FooterSection() {
                 <div>
                     <h4 className="text-white font-bold mb-4">{t('footerExplore')}</h4>
                     <ul className="space-y-2 text-sm">
-                        <li><Link href="/daily-challenge" className="hover:text-accent-400 transition-colors">{t('challengeBadge')}</Link></li>
+                        <li><Link href="/daily-challenge" className="hover:text-accent-400 transition-colors">{t('challengeTitle')}</Link></li>
                         <li><Link href="/faq" className="hover:text-accent-400 transition-colors">FAQ</Link></li>
                         <li><Link href="/contact" className="hover:text-accent-400 transition-colors">{t('navContact')}</Link></li>
                         <li><Link href="/support" className="hover:text-accent-400 transition-colors">Support Center</Link></li>

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getSessionFromRequest } from '@/lib/auth';
+import { getAvailablePracticeTopics } from '@/lib/subject-access';
 
 export async function GET(
   request: NextRequest,
@@ -11,10 +13,12 @@ export async function GET(
     const difficulty = searchParams.get('difficulty');
     const limit = searchParams.get('limit') ? parseInt(searchParams.get('limit')!) : 10;
 
-    const where: any = { topicId };
-    if (difficulty && difficulty !== 'all') {
-      where.difficulty = difficulty;
-    }
+    const session = await getSessionFromRequest(request);
+    const where = {
+      topicId,
+      topic: await getAvailablePracticeTopics(session?.userId),
+      difficulty: difficulty && difficulty !== 'all' ? difficulty : undefined,
+    };
 
     const mcqs = await prisma.mCQ.findMany({
       where,

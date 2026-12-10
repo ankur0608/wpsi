@@ -1,11 +1,15 @@
+import type { Prisma } from '@prisma/client';
 import { NextRequest } from 'next/server';
+import { getSessionFromRequest } from '@/lib/auth';
+import { getAvailablePracticeTopics } from '@/lib/subject-access';
 import { prisma } from '@/lib/prisma';
 
 // GET /api/practice-mcqs
-// Query: subject, topic, difficulty, page, limit
+// Query: subjectId, subject, topic, difficulty, page, limit
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = req.nextUrl;
+    const subjectId  = searchParams.get('subjectId');
     const subject    = searchParams.get('subject')    ?? undefined;
     const topic      = searchParams.get('topic')      ?? undefined;
     const difficulty = searchParams.get('difficulty') ?? undefined;
@@ -13,18 +17,20 @@ export async function GET(req: NextRequest) {
     const limit      = Math.min(500, Math.max(1, Number(searchParams.get('limit') ?? '200')));
     const skip       = (page - 1) * limit;
 
-    const where: any = {};
-    if (subject && subject !== 'all') {
-      const subjectList = subject.split('|').map(s => s.trim());
-      where.topic = { subject: { name: { in: subjectList } } };
+    const session = await getSessionFromRequest(req);
+    const visibleTopics = await getAvailablePracticeTopics(session?.userId);
+    const topicFilter: Prisma.TopicWhereInput = { ...visibleTopics };
+    if (subjectId) {
+      topicFilter.subjectId = subjectId;
+      topicFilter.isActive = true;
+      topicFilter.subject = { isActive: true, isComingSoon: false, exam: { isActive: true } };
+    } else if (subject && subject !== 'all') {
+      topicFilter.subject = { name: { in: subject.split('|').map(s => s.trim()) } };
     }
     if (topic && topic !== 'all') {
-      const topicList = topic.split('|').map(t => t.trim());
-      where.topic = { ...where.topic, name: { in: topicList } };
+      topicFilter.name = { in: topic.split('|').map(t => t.trim()) };
     }
-    if (difficulty) {
-      where.difficulty = difficulty;
-    }
+    const where: Prisma.MCQWhereInput = { topic: topicFilter, difficulty };
 
     const [total, rawMcqs] = await Promise.all([
       prisma.mCQ.count({ where }),
@@ -71,7 +77,8 @@ if (ids.length > 0 || translationIds.length > 0) {
         ...(ids.length > 0 ? [{ translationId: { in: ids } }] : []),
         ...(translationIds.length > 0 ? [{ translationId: { in: translationIds } }] : [])
       ],
-      id: { notIn: ids }
+      id: { notIn: ids },
+      topic: visibleTopics,
     }
   });
 }
@@ -103,7 +110,7 @@ const mcqs = rawMcqs.map((m) => {
   };
 });
 
-    return Response.json({ success: true, data: mcqs, meta: { total, page, limit } });
+    return Response.json({ success: true, data: mcqs, meta: { total, page, limit } }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (err) {
     console.error('[GET /api/practice-mcqs]', err);
     return Response.json({ success: false, message: 'Failed to fetch MCQs', error: err instanceof Error ? err.message : String(err), stack: err instanceof Error ? err.stack : undefined }, { status: 500 });

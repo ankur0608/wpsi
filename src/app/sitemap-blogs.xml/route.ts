@@ -18,8 +18,9 @@ export async function GET() {
 
   const blogUrls = blogPosts.map((post) => {
     let postDate = now;
-    if (post.date) {
-      const parsed = new Date(post.date);
+    const articleDate = post.updatedOn ?? post.date;
+    if (articleDate) {
+      const parsed = new Date(articleDate);
       if (!isNaN(parsed.getTime())) {
         postDate = parsed.toISOString();
       }

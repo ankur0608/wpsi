@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
 
+const description = 'Try sample questions and take a free 10-question quiz for Gujarat competitive exams. Review your score and explanations after you submit.';
+
 export const metadata: Metadata = {
-  title: 'Daily MCQ Challenge & Streaks | Mcqprepzone',
-  description: 'Take today\'s MCQ challenge, build your daily study streak, and earn XP while preparing for Gujarat competitive exams like CCE and WPSI.',
+  title: 'Free Practice Quiz',
+  description,
   alternates: {
     canonical: 'https://mcqprepzone.online/daily-challenge',
   },
   openGraph: {
-    title: 'Daily MCQ Challenge & Streaks | Mcqprepzone',
-    description: 'Take today\'s MCQ challenge, build your daily study streak, and earn XP while preparing for Gujarat competitive exams like CCE and WPSI.',
+    title: 'Free Practice Quiz | Mcqprepzone',
+    description,
     url: 'https://mcqprepzone.online/daily-challenge',
   },
 };

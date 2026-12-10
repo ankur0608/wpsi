@@ -1,6 +1,5 @@
 "use client";
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -11,30 +10,19 @@ export default function DailyChallengeSection() {
     <section className="py-24 md:py-32 bg-white relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <div className="grid lg:grid-cols-2 gap-16 items-center">
-                <div className="order-2 lg:order-1 relative h-[500px] flex items-center justify-center">
+                <div aria-hidden="true" className="order-2 lg:order-1 relative h-[450px] flex items-center justify-center">
                     {/* Premium App Mockup UI */}
-                    <div className="absolute bg-white border border-dark-100 shadow-[0_30px_60px_rgba(8,112,184,0.15)] rounded-[2.5rem] w-[340px] h-[480px] p-6 flex flex-col z-10 transform -rotate-2 hover:rotate-0 transition-transform duration-500">
-                        <div className="flex justify-between items-center mb-6">
-                            <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center text-primary-700 font-bold">W</div>
-                            <div className="bg-accent-50 text-accent-700 text-xs font-bold px-3 py-1 rounded-full">04:12:59 Left</div>
+                    <div className="absolute bg-white border border-dark-100 shadow-[0_30px_60px_rgba(8,112,184,0.15)] rounded-[2.5rem] w-full max-w-[340px] h-[420px] p-6 flex flex-col z-10 transform -rotate-2 hover:rotate-0 transition-transform duration-500">
+                        <div className="flex items-center gap-3 mb-6">
+                            <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center text-primary-700 font-bold">MZ</div>
+                            <span className="font-bold text-dark-900 text-lg">{t('challengeCardTitle')}</span>
                         </div>
-                        <h4 className="font-bold text-dark-900 text-xl mb-2">{t('challengeCardTitle')}</h4>
-                        <div className="flex items-center gap-2 mb-6 text-sm text-dark-500">
-                            <div className="flex -space-x-2">
-                                <Image width={100} height={100} src="https://i.pravatar.cc/100?img=1" className="w-6 h-6 rounded-full border-2 border-white" alt="avatar" />
-                                <Image width={100} height={100} src="https://i.pravatar.cc/100?img=2" className="w-6 h-6 rounded-full border-2 border-white" alt="avatar" />
-                                <Image width={100} height={100} src="https://i.pravatar.cc/100?img=3" className="w-6 h-6 rounded-full border-2 border-white" alt="avatar" />
-                            </div>
-                            <span>{t('challengeActiveNow')}</span>
-                        </div>
-                        
                         <div className="bg-dark-50 rounded-xl p-4 mb-4 border border-dark-100 flex-1">
                             <div className="flex justify-between text-xs font-bold text-dark-500 mb-2">
-                                <span>Question 8 of 20</span>
-                                <span className="text-primary-600">Part B</span>
+                                <span>{t('challengePreviewPosition')}</span>
                             </div>
                             <div className="w-full h-2 bg-dark-200 rounded-full mb-4 overflow-hidden">
-                                <div className="w-2/5 h-full bg-primary-500 rounded-full"></div>
+                                <div className="w-4/5 h-full bg-primary-500 rounded-full"></div>
                             </div>
                             <div className="h-4 bg-dark-200 rounded w-3/4 mb-2"></div>
                             <div className="h-4 bg-dark-200 rounded w-1/2"></div>
@@ -43,7 +31,7 @@ export default function DailyChallengeSection() {
                         <div className="space-y-2 mt-auto">
                             <div className="h-10 bg-primary-50 border border-primary-200 rounded-lg"></div>
                             <div className="h-10 bg-success-50 border border-success-200 rounded-lg flex items-center px-4 justify-between">
-                                <span className="text-success-700 font-bold text-sm">Correct Answer</span>
+                                <span className="text-success-700 font-bold text-sm">{t('heroCorrectAnswer')}</span>
                                 <svg className="w-4 h-4 text-success-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
                             </div>
                             <div className="h-10 bg-dark-50 border border-dark-100 rounded-lg"></div>

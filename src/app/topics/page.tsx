@@ -46,7 +46,7 @@ function TopicsContent() {
           for (const exam of json.data) {
             const subj = exam.subjects?.find((s: any) => s.id === subjectId);
             if (subj) {
-              foundSubject = subj;
+              foundSubject = { ...subj, examId: exam.id };
               break;
             }
           }
@@ -65,6 +65,7 @@ function TopicsContent() {
       });
   }, [subjectId]);
 
+  const ownsSubject = Boolean(subjectId && user?.purchasedSubjectIds?.includes(subjectId));
   const isFreePlan = !user?.planType || user.planType.toLowerCase() === 'free';
   const isProOrElite = user?.planType?.toLowerCase().includes('pro') || user?.planType?.toLowerCase().includes('elite');
 
@@ -114,10 +115,23 @@ function TopicsContent() {
                     <div className="w-1.5 h-6 bg-accent-500 rounded-full mr-3"></div>
                     <h3 className="font-display font-bold text-lg text-dark-900">Chapters & Topics List</h3>
                 </div>
-                <div className="flex items-center gap-3">
-                    {isProOrElite ? (
+                <div className="flex flex-wrap items-center gap-3">
+                    {ownsSubject && subjectInfo?.notesCount > 0 && (
+                      <Link
+                        href={`/notes/view?${new URLSearchParams({
+                          examId: subjectInfo.examId,
+                          examName,
+                          subjectId: subjectId ?? '',
+                          subjectName,
+                        })}`}
+                        className="rounded-xl border border-primary-200 bg-white px-4 py-2 text-sm font-bold text-primary-700 hover:bg-primary-50"
+                      >
+                        Read subject notes
+                      </Link>
+                    )}
+                    {ownsSubject || isProOrElite ? (
                         <button 
-                            onClick={() => router.push(`/practice?subject=${encodeURIComponent(subjectName)}&topic=all&mode=random50&diff=easy,medium,hard&auto=true`)}
+                            onClick={() => router.push(`/practice?subjectId=${encodeURIComponent(subjectId ?? '')}&subject=${encodeURIComponent(subjectName)}&topic=all&mode=random50&diff=easy,medium,hard&auto=true`)}
                             className="bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-700 hover:to-fuchsia-700 text-white font-bold py-2 px-4 rounded-xl text-sm shadow-md transition-transform hover:-translate-y-0.5 flex items-center gap-2"
                         >
                             <i className="fa-solid fa-shuffle"></i> Full Subject Test (50 mcqs)
@@ -142,7 +156,7 @@ function TopicsContent() {
                 <div className="text-center text-dark-400 py-10">No topics found for this subject.</div>
               ) : (
                 topics.map((topic, idx) => {
-                  const isTopicUnlocked = !isFreePlan || idx === 0 || subjectInfo?.isFree === true;
+                  const isTopicUnlocked = ownsSubject || !isFreePlan || idx === 0 || subjectInfo?.isFree === true;
 
                   return (
                     <div
@@ -302,7 +316,7 @@ function TopicsContent() {
                   <div className="p-6 border-t border-slate-100 shrink-0 flex justify-end">
                       {(() => {
                         const isFreeTopic = selectedTopicIndex === 0 || subjectInfo?.isFree === true;
-                        const isLimitReached = !isFreeTopic && limits?.planType === 'free' && (limits.mcqsSolvedToday || 0) >= 20;
+                        const isLimitReached = !ownsSubject && !isFreeTopic && limits?.planType === 'free' && (limits.mcqsSolvedToday || 0) >= 20;
                         return (
                           <button 
                             onClick={() => {
@@ -310,7 +324,7 @@ function TopicsContent() {
                               setIsTopicModalOpen(false);
                               const mode = selectedMode;
                               const diff = selectedDifficulties.map(d => d.toLowerCase()).join(',');
-                              router.push(`/practice?subject=${encodeURIComponent(subjectName)}&topic=${encodeURIComponent(selectedTopicName)}&mode=${mode}&diff=${diff}&auto=true`);
+                              router.push(`/practice?subjectId=${encodeURIComponent(subjectId ?? '')}&subject=${encodeURIComponent(subjectName)}&topic=${encodeURIComponent(selectedTopicName)}&mode=${mode}&diff=${diff}&auto=true`);
                             }}
                             className={`${isLimitReached ? 'bg-slate-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 hover:-translate-y-0.5 active:translate-y-0 shadow-lg shadow-blue-500/20'} text-white px-8 py-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all`}
                           >

@@ -14,11 +14,11 @@ export async function GET() {
           orderBy: { sortOrder: 'asc' },
           include: {
             _count: {
-              select: { notes: true }
+              select: { notes: { where: { isActive: true } } }
             },
             topics: {
               where: { isActive: true },
-              orderBy: { sortOrder: 'asc' },
+              orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
               include: {
                 _count: {
                   select: { mcqs: true }

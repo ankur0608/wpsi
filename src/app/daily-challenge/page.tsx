@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import DynamicNavbar from '@/components/DynamicNavbar';
-import { freeDailyMCQs } from '@/data/freeMCQs';
+import { freeDailyMCQs, freeQuizSampleQuestions } from '@/data/freeMCQs';
 import {
   Maximize2,
   Minimize2,
@@ -349,25 +349,6 @@ export default function DailyChallengePage() {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // SEO Fallback: Hidden content for crawlers
-  const renderSEOFallback = () => (
-    <div className="sr-only" aria-hidden="true">
-      {freeDailyMCQs.map((mcq) => (
-        <div key={`seo-${mcq.id}`}>
-          <h2>{mcq.question}</h2>
-          <ul>
-            <li>A: {mcq.options.A}</li>
-            <li>B: {mcq.options.B}</li>
-            <li>C: {mcq.options.C}</li>
-            <li>D: {mcq.options.D}</li>
-          </ul>
-          <p>Correct Answer: {mcq.correctAnswer}</p>
-          <p>Explanation: {mcq.explanation}</p>
-        </div>
-      ))}
-    </div>
-  );
-
   return (
     <div className="relative w-full min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col font-sans">
       {/* Dynamic Navbar: Rendered when not taking the active quiz */}
@@ -376,74 +357,104 @@ export default function DailyChallengePage() {
       {/* Subtle Dot Pattern for clean modern white background */}
       <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none opacity-70"></div>
 
-      {renderSEOFallback()}
-
       {/* ─────────────────────────────────────────────────────────────
           1. INTRO / START SCREEN (Clean White / Light UI)
       ───────────────────────────────────────────────────────────── */}
       {!started && !isFinished && (
-        <section className="flex-1 flex flex-col items-center justify-center pt-28 sm:pt-32 pb-16 px-4 sm:px-6 relative z-10">
-          <div className="max-w-7xl w-full mx-auto mb-6 sm:mb-8">
-            <nav className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 justify-start" aria-label="Breadcrumb">
-              <Link href="/" className="hover:text-primary-600 transition-colors">Home</Link>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-              <span className="text-slate-900 font-bold">Daily Challenge</span>
-            </nav>
-          </div>
+        <main className="relative z-10 flex-1">
+          <section className="flex flex-col items-center justify-center pt-28 sm:pt-32 pb-12 px-4 sm:px-6">
+            <div className="max-w-7xl w-full mx-auto mb-6 sm:mb-8">
+              <nav className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 justify-start" aria-label="Breadcrumb">
+                <Link href="/" className="hover:text-primary-600 transition-colors">Home</Link>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                <span className="text-slate-900 font-bold">Free Practice Quiz</span>
+              </nav>
+            </div>
 
-          <div className="max-w-3xl w-full mx-auto text-center">
-            <span className="inline-flex items-center gap-2 bg-primary-50 text-primary-700 border border-primary-200 rounded-full px-4 py-1.5 text-xs sm:text-sm font-bold tracking-wide mb-6 shadow-xs">
-              <Flame className="w-4 h-4 text-accent-500" />
-              Free Daily Practice • No Login Required
-            </span>
+            <div className="max-w-3xl w-full mx-auto text-center">
+              <span className="inline-flex items-center gap-2 bg-primary-50 text-primary-700 border border-primary-200 rounded-full px-4 py-1.5 text-xs sm:text-sm font-bold tracking-wide mb-6 shadow-xs">
+                <Flame className="w-4 h-4 text-accent-500" />
+                No Login Required
+              </span>
 
-            <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-extrabold text-slate-900 mb-6 leading-tight">
-              Today's <span className="text-primary-600">Free MCQs</span>
-            </h1>
+              <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-extrabold text-slate-900 mb-6 leading-tight">
+                Free <span className="text-primary-600">Practice Quiz</span>
+              </h1>
 
-            <p className="text-base sm:text-lg text-slate-600 mb-8 max-w-2xl mx-auto leading-relaxed">
-              Test your knowledge with 10 handpicked questions from Gujarat Competitive Exams syllabus. Experience our brand new CBT interface with keyboard shortcuts and distraction-free fullscreen mode!
+              <p className="text-base sm:text-lg text-slate-600 mb-8 max-w-2xl mx-auto leading-relaxed">
+                Try {totalQuestions} free practice questions for Gujarat competitive exams. Get your score and review the explanations when you finish.
+              </p>
+
+              {/* Feature Highlights Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto mb-8">
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-xs">
+                  <span className="text-2xl font-extrabold text-slate-900 block">{totalQuestions}</span>
+                  <span className="text-xs font-semibold text-slate-500">Questions</span>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-xs">
+                  <span className="text-2xl font-extrabold text-emerald-600 block">+1.0</span>
+                  <span className="text-xs font-semibold text-slate-500">Per MCQ</span>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-xs">
+                  <span className="text-2xl font-extrabold text-primary-600 block">⌨️</span>
+                  <span className="text-xs font-semibold text-slate-500">Keys A, B, C, D</span>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-xs">
+                  <span className="text-2xl font-extrabold text-accent-500 block">⛶</span>
+                  <span className="text-xs font-semibold text-slate-500">Fullscreen CBT</span>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 max-w-md mx-auto">
+                <button
+                  onClick={() => handleStartQuiz(false)}
+                  className="w-full sm:w-auto flex-1 bg-primary-600 hover:bg-primary-700 text-white font-bold py-3.5 px-8 rounded-xl transition-all shadow-md shadow-primary-600/20 text-base hover:-translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                >
+                  <span>Start Free Quiz</span>
+                  <ArrowRight className="w-5 h-5" />
+                </button>
+                <button
+                  onClick={() => handleStartQuiz(true)}
+                  className="w-full sm:w-auto bg-white hover:bg-slate-50 text-slate-800 font-bold py-3.5 px-6 rounded-xl transition-all border border-slate-300 flex items-center justify-center gap-2 text-sm cursor-pointer shadow-xs hover:-translate-y-0.5"
+                >
+                  <Maximize2 className="w-4 h-4 text-primary-600" />
+                  <span>Start in Fullscreen</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section aria-labelledby="practice-questions" className="max-w-4xl mx-auto px-4 sm:px-6 pb-16">
+            <h2 id="practice-questions" className="font-display text-2xl sm:text-3xl font-bold text-slate-900 mb-2">
+              Sample questions and explanations
+            </h2>
+            <p className="text-slate-600 mb-6">
+              Try these samples to see the format. The scored quiz uses a separate set, with answers and explanations shown after you submit.
             </p>
-
-            {/* Feature Highlights Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto mb-8">
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-xs">
-                <span className="text-2xl font-extrabold text-slate-900 block">10</span>
-                <span className="text-xs font-semibold text-slate-500">Questions</span>
-              </div>
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-xs">
-                <span className="text-2xl font-extrabold text-emerald-600 block">+1.0</span>
-                <span className="text-xs font-semibold text-slate-500">Per MCQ</span>
-              </div>
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-xs">
-                <span className="text-2xl font-extrabold text-primary-600 block">⌨️</span>
-                <span className="text-xs font-semibold text-slate-500">Keys A, B, C, D</span>
-              </div>
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-xs">
-                <span className="text-2xl font-extrabold text-accent-500 block">⛶</span>
-                <span className="text-xs font-semibold text-slate-500">Fullscreen CBT</span>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 max-w-md mx-auto">
-              <button
-                onClick={() => handleStartQuiz(false)}
-                className="w-full sm:w-auto flex-1 bg-primary-600 hover:bg-primary-700 text-white font-bold py-3.5 px-8 rounded-xl transition-all shadow-md shadow-primary-600/20 text-base hover:-translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer active:scale-95"
-              >
-                <span>Start Free Quiz</span>
-                <ArrowRight className="w-5 h-5" />
-              </button>
-              <button
-                onClick={() => handleStartQuiz(true)}
-                className="w-full sm:w-auto bg-white hover:bg-slate-50 text-slate-800 font-bold py-3.5 px-6 rounded-xl transition-all border border-slate-300 flex items-center justify-center gap-2 text-sm cursor-pointer shadow-xs hover:-translate-y-0.5"
-              >
-                <Maximize2 className="w-4 h-4 text-primary-600" />
-                <span>Start in Fullscreen</span>
-              </button>
-            </div>
-          </div>
-        </section>
+            <ol className="space-y-4 list-decimal pl-6 marker:font-bold marker:text-primary-700">
+              {freeQuizSampleQuestions.map((mcq) => (
+                <li key={mcq.id} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+                  <h3 className="font-semibold text-slate-900 mb-3">{mcq.question}</h3>
+                  <ul className="space-y-1 text-sm text-slate-700 mb-4">
+                    {Object.entries(mcq.options).map(([letter, option]) => (
+                      <li key={letter}><span className="font-semibold">{letter}.</span> {option}</li>
+                    ))}
+                  </ul>
+                  <details className="rounded-xl bg-primary-50 p-3 sm:p-4">
+                    <summary className="cursor-pointer font-semibold text-primary-800 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-600">
+                      Show answer and explanation
+                    </summary>
+                    <p className="mt-3 text-sm font-semibold text-slate-900">
+                      Correct answer: {mcq.correctAnswer}. {mcq.options[mcq.correctAnswer]}
+                    </p>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-700">{mcq.explanation}</p>
+                  </details>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </main>
       )}
 
       {/* ─────────────────────────────────────────────────────────────
@@ -462,7 +473,7 @@ export default function DailyChallengePage() {
                 </div>
                 <div>
                   <span className="text-xs sm:text-sm font-bold tracking-tight block leading-none text-slate-900">MCQ Prep Zone</span>
-                  <span className="text-[10px] text-slate-500 font-medium leading-none hidden sm:block">Daily Free Challenge</span>
+                  <span className="text-[10px] text-slate-500 font-medium leading-none hidden sm:block">Free Practice Quiz</span>
                 </div>
               </Link>
               <div className="hidden md:block h-4 w-[1px] bg-slate-200"></div>
@@ -911,7 +922,7 @@ export default function DailyChallengePage() {
             <div className="flex flex-col items-center justify-center gap-3">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm font-semibold">
                 <Clock className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>Today&apos;s Daily Challenge is completed (1 attempt per day). Come back tomorrow for a new challenge!</span>
+                <span>You have completed this quiz for today. Review your answers below.</span>
               </div>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-1">
                 <Link
@@ -925,7 +936,7 @@ export default function DailyChallengePage() {
                   className="w-full sm:w-auto px-6 py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-xl transition-all shadow-md shadow-primary-600/20 flex items-center justify-center gap-2 text-sm hover:-translate-y-0.5"
                 >
                   <Award className="w-4 h-4" />
-                  <span>Unlock 10,000+ MCQs & Leaderboard</span>
+                  <span>Sign In for More Practice</span>
                 </Link>
               </div>
             </div>

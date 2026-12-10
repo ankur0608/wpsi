@@ -142,7 +142,6 @@ export default function DynamicNavbar() {
                     <Link href="/" className={`font-semibold transition-all duration-200 text-sm hover:-translate-y-0.5 inline-block ${linkColorClass}`}>{t('navHome')}</Link>
                     <Link href="/government-exams" className={`font-semibold transition-all duration-200 text-sm hover:-translate-y-0.5 inline-flex items-center gap-1.5 ${linkColorClass}`}>
                       <span>{t('navGovtExams')}</span>
-                      <span className="bg-accent-500 text-dark-900 text-[10px] px-1.5 py-0.2 rounded-full font-extrabold uppercase">{t('navLive')}</span>
                     </Link>
                     <Link href="/features" className={`font-semibold transition-all duration-200 text-sm hover:-translate-y-0.5 inline-block ${linkColorClass}`}>{t('navFeatures')}</Link>
                     <Link href="/pricing" className={`font-semibold transition-all duration-200 text-sm hover:-translate-y-0.5 inline-block ${linkColorClass}`}>{t('navPricing')}</Link>
@@ -258,7 +257,6 @@ export default function DynamicNavbar() {
             <Link href="/" className="block px-4 py-3 rounded-xl hover:bg-dark-50 text-dark-700 font-bold transition-colors">{t('navHome')}</Link>
             <Link href="/government-exams" className="flex items-center justify-between px-4 py-3 rounded-xl hover:bg-dark-50 text-dark-700 font-bold transition-colors">
                 <span>{t('navGovtExams')}</span>
-                <span className="bg-accent-500 text-dark-900 text-[10px] px-2 py-0.5 rounded-full font-extrabold uppercase">{t('navLive')}</span>
             </Link>
             <Link href="/features" className="block px-4 py-3 rounded-xl hover:bg-dark-50 text-dark-700 font-bold transition-colors">{t('navFeatures')}</Link>
             <Link href="/pricing" className="block px-4 py-3 rounded-xl hover:bg-dark-50 text-dark-700 font-bold transition-colors">{t('navPricing')}</Link>

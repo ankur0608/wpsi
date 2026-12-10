@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useUser } from '@/context/UserContext';
+import { getISTDateKey } from '@/lib/ist';
 
 interface MCQ {
   id: string;
@@ -22,6 +24,7 @@ interface MCQ {
 }
 
 export default function DailyPracticePage() {
+  const { refreshUser } = useUser();
   const [mcqs, setMcqs] = useState<MCQ[]>([]);
   const [loading, setLoading] = useState(true);
   const [started, setStarted] = useState(false);
@@ -37,7 +40,13 @@ export default function DailyPracticePage() {
 
   const [isFinished, setIsFinished] = useState(false);
   const [activeLanguage, setActiveLanguage] = useState<string>('English');
-  const [finalResult, setFinalResult] = useState<{score: number, total: number} | null>(null);
+  const [finalResult, setFinalResult] = useState<{
+    score: number;
+    total: number;
+    totalXPGained?: number;
+    rewardXp?: number;
+    assessedPenaltyXp?: number;
+  } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [timeLeft, setTimeLeft] = useState(15 * 60);
   const [violations, setViolations] = useState(0);
@@ -58,9 +67,9 @@ export default function DailyPracticePage() {
     }
   }, [started, isFinished]);
 
-  // Load state from localStorage on mount
+  // Load state from localStorage on mount (IST date key)
   useEffect(() => {
-    const todayStr = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+    const todayStr = getISTDateKey();
     const storageKey = `dailyPracticeState_${todayStr}`;
     const saved = localStorage.getItem(storageKey);
     if (saved) {
@@ -82,7 +91,7 @@ export default function DailyPracticePage() {
   // Save state to localStorage whenever it changes
   useEffect(() => {
     if (!started || isFinished || mcqs.length === 0) return;
-    const todayStr = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+    const todayStr = getISTDateKey();
     const storageKey = `dailyPracticeState_${todayStr}`;
     
     localStorage.setItem(storageKey, JSON.stringify({
@@ -129,13 +138,12 @@ export default function DailyPracticePage() {
       }));
 
       const percentage = (score / state.mcqs.length) * 100;
-      const timeSpent = (15 * 60) - state.timeLeft;
 
       fetch('/api/test-submissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title: `Daily Challenge - ${new Date().toLocaleDateString('en-GB')}`,
+          title: `Daily Challenge - ${getISTDateKey()}`,
           mode: 'daily',
           totalMarks: state.mcqs.length,
           earnedMarks: score,
@@ -143,13 +151,6 @@ export default function DailyPracticePage() {
           responses: formattedResponses,
           details: mcqsDetails
         }),
-        keepalive: true
-      }).catch(() => {});
-
-      fetch('/api/mcq/daily', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ score, total: state.mcqs.length, timeSpent, mcqsDetails, violations: state.violations }),
         keepalive: true
       }).catch(() => {});
     };
@@ -422,7 +423,7 @@ export default function DailyPracticePage() {
           <h2 className="text-3xl font-extrabold text-gray-900 mb-2">Daily Practice Complete!</h2>
           <p className="text-gray-500 mb-8 text-lg">Great job on practicing today.</p>
           
-          <div className="flex justify-center gap-8 mb-8">
+          <div className="flex flex-wrap justify-center gap-4 sm:gap-6 mb-8">
             <div className="bg-gray-50 rounded-xl p-4 min-w-[120px]">
               <div className="text-sm text-gray-500 font-medium mb-1">Score</div>
               <div className="text-4xl font-bold text-indigo-600">{finalResult.score}/{finalResult.total}</div>
@@ -431,11 +432,29 @@ export default function DailyPracticePage() {
               <div className="text-sm text-gray-500 font-medium mb-1">Accuracy</div>
               <div className="text-4xl font-bold text-emerald-500">{Math.round((finalResult.score/finalResult.total)*100)}%</div>
             </div>
+            {finalResult.totalXPGained !== undefined && (
+              <div className={`rounded-xl p-4 min-w-[120px] ${finalResult.totalXPGained >= 0 ? 'bg-amber-50 border border-amber-200' : 'bg-rose-50 border border-rose-200'}`}>
+                <div className="text-sm text-gray-600 font-medium mb-1">Net XP</div>
+                <div className={`text-4xl font-bold ${finalResult.totalXPGained >= 0 ? 'text-amber-700' : 'text-rose-600'}`}>
+                  {finalResult.totalXPGained >= 0 ? `+${finalResult.totalXPGained}` : finalResult.totalXPGained}
+                </div>
+                {(finalResult.assessedPenaltyXp ?? 0) > 0 && (
+                  <div className="text-[11px] font-semibold text-rose-600 mt-1">
+                    +{finalResult.rewardXp ?? 10} earned · −{finalResult.assessedPenaltyXp} penalty
+                  </div>
+                )}
+              </div>
+            )}
           </div>
           
-          <Link href="/dashboard" className="inline-block w-full sm:w-auto px-8 py-3 bg-indigo-600 text-white font-semibold rounded-xl shadow-md hover:bg-indigo-700 hover:shadow-lg transition-all transform hover:-translate-y-1">
-            Back to Dashboard
-          </Link>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Link href="/dashboard" className="inline-block w-full sm:w-auto px-8 py-3 bg-indigo-600 text-white font-semibold rounded-xl shadow-md hover:bg-indigo-700 hover:shadow-lg transition-all transform hover:-translate-y-1">
+              Back to Dashboard
+            </Link>
+            <Link href="/rewards" className="inline-block w-full sm:w-auto px-8 py-3 bg-amber-50 text-amber-800 border border-amber-200 font-semibold rounded-xl hover:bg-amber-100 transition-all">
+              Open XP Store
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -594,12 +613,13 @@ export default function DailyPracticePage() {
 
     const percentage = (score / mcqs.length) * 100;
     
+    let xpSummary: { totalXPGained?: number; rewardXp?: number; assessedPenaltyXp?: number } = {};
     try {
-      await fetch('/api/test-submissions', {
+      const res = await fetch('/api/test-submissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title: `Daily Challenge - ${new Date().toLocaleDateString('en-GB')}`,
+          title: `Daily Challenge - ${getISTDateKey()}`,
           mode: 'daily',
           totalMarks: mcqs.length,
           earnedMarks: score,
@@ -608,16 +628,25 @@ export default function DailyPracticePage() {
           details: mcqsDetails
         })
       });
+      if (res.ok) {
+        const json = await res.json();
+        xpSummary = {
+          totalXPGained: json.totalXPGained,
+          rewardXp: json.rewardXp,
+          assessedPenaltyXp: json.assessedPenaltyXp,
+        };
+        void refreshUser();
+      }
     } catch (error) {
       console.error('Failed to submit practice', error);
     }
     
-    setFinalResult({ score, total: mcqs.length });
+    setFinalResult({ score, total: mcqs.length, ...xpSummary });
     setIsFinished(true);
     setIsSubmitting(false);
 
     // Clear local storage on submit
-    const todayStr = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+    const todayStr = getISTDateKey();
     localStorage.removeItem(`dailyPracticeState_${todayStr}`);
   };
 

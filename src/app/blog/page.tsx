@@ -11,14 +11,14 @@ export const metadata: Metadata = {
   title: {
     absolute: 'Exam Preparation Blogs & Strategies | Mcqprepzone',
   },
-  description: 'Master your preparation with expert strategies, technical deep-dives, and success stories from toppers for Gujarat Police WPSI and GPSC exams.',
+  description: 'Read technical study guides, solved examples, and exam preparation strategies for Gujarat Police WPSI and GPSC.',
   keywords: [],
   alternates: {
     canonical: 'https://mcqprepzone.online/blog',
   },
   openGraph: {
     title: 'Exam Preparation Blogs & Strategies | Mcqprepzone',
-    description: 'Master your preparation with expert strategies, technical deep-dives, and success stories from toppers for Gujarat Police WPSI and GPSC exams.',
+    description: 'Read technical study guides, solved examples, and exam preparation strategies for Gujarat Police WPSI and GPSC.',
     url: 'https://mcqprepzone.online/blog',
     type: 'website',
   }
@@ -154,7 +154,7 @@ export default function Blogs() {
                           fill
                           unoptimized
                           src={post.imageUrl}
-                          alt={post.title}
+                          alt={post.imageAlt ?? post.title}
                           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
@@ -192,18 +192,6 @@ export default function Blogs() {
               ))}
                 
             </div>
-        </div>
-    </section>
-    
-    <section className="py-24 bg-primary-900 text-center px-4 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-20 from-white via-transparent to-transparent"></div>
-        <div className="relative z-10 max-w-4xl mx-auto">
-            <h2 className="font-display text-4xl md:text-5xl font-bold text-white mb-6">Never Miss an Update</h2>
-            <p className="text-xl text-primary-200 mb-12 leading-relaxed">Join 50,000+ aspirants receiving our weekly strategy emails.</p>
-            <form className="flex flex-col sm:flex-row justify-center gap-4 max-w-xl mx-auto">
-                <input type="email" placeholder="Enter your email" className="flex-1 px-6 py-4 rounded-xl bg-white text-dark-900 focus:outline-none focus:ring-4 focus:ring-accent-500/50" />
-                <button type="submit" className="bg-accent-500 hover:bg-accent-600 text-white px-8 py-4 rounded-xl font-bold text-lg transition-all hover:-translate-y-1 shadow-lg hover:shadow-xl">Subscribe</button>
-            </form>
         </div>
     </section>
     

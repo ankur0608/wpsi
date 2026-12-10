@@ -1,130 +1,154 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionFromRequest } from '@/lib/auth';
-import { XP_LEVELS, getUserLevel } from '@/lib/xp';
+import { XP_LEVELS } from '@/lib/xp';
+import { getISTDateKey, shiftISTDateKey } from '@/lib/ist';
+import { getStudentRewardsSummary } from '@/lib/rewards-engine';
 
 export async function GET(request: NextRequest) {
   try {
     const session = await getSessionFromRequest(request);
-
     if (!session) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
 
     const userId = session.userId;
+    const [dbUser, summary] = await Promise.all([
+      prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
+      getStudentRewardsSummary(userId),
+    ]);
+    const todayIST = summary.todayIST;
+    const weekStartIST = shiftISTDateKey(todayIST, -6);
+    const monthStartIST = shiftISTDateKey(todayIST, -29);
 
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        name: true,
-        xp: true,
-        level: true,
-        streak: true
-      }
+    const ledgerEntries = await prisma.xpLedger.findMany({
+      where: { userId },
+      orderBy: { occurredAt: 'desc' },
     });
 
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
-    }
-
-    // Fetch all submissions to calculate analytics and lifetime sources
-    const allSubmissions = await prisma.testSubmission.findMany({
-      where: { userId: userId },
-      orderBy: { createdAt: 'desc' }
-    });
-
-    // Calculate stats
-    const now = new Date();
     let todayXP = 0;
     let weeklyXP = 0;
     let monthlyXP = 0;
-    
-    let practiceXP = 0;
-    let timedXP = 0;
-    let mockXP = 0;
+
+    let dailyQuizXP = 0;
+    let weeklyMockXP = 0;
+    let subjectCompletionXP = 0;
+    let streakMilestoneXP = 0;
+    let otherXP = 0;
 
     const dailyXPMap: Record<string, number> = {};
-    const recentHistory: any[] = [];
 
-    allSubmissions.forEach((sub: any) => {
-      const date = new Date(sub.createdAt);
-      const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 3600 * 24));
-      
-      // Use actual xpEarned directly
-      let xpEarned = sub.xpEarned || 0;
+    for (const entry of ledgerEntries) {
+      if (entry.type === 'purchase' || entry.type === 'neutral') continue;
+      const netDelta =
+        entry.type === 'reward'
+          ? entry.earnedXp
+          : entry.type === 'penalty'
+          ? -entry.assessedPenaltyXp
+          : entry.walletDeltaXp;
 
-      // Group by date for highestDayXP
-      const dateString = date.toISOString().split('T')[0];
-      if (!dailyXPMap[dateString]) dailyXPMap[dateString] = 0;
-      dailyXPMap[dateString] += xpEarned;
+      const istDate = entry.istDate || getISTDateKey(new Date(entry.occurredAt));
+      dailyXPMap[istDate] = (dailyXPMap[istDate] || 0) + netDelta;
 
-      // Time-based stats
-      if (diffDays === 0) todayXP += xpEarned;
-      if (diffDays <= 7) weeklyXP += xpEarned;
-      if (diffDays <= 30) monthlyXP += xpEarned;
+      if (istDate === todayIST) todayXP += netDelta;
+      if (istDate >= weekStartIST) weeklyXP += netDelta;
+      if (istDate >= monthStartIST) monthlyXP += netDelta;
 
-      // Source-based stats
-      if (sub.mode === 'quick' || sub.mode === 'full') practiceXP += xpEarned;
-      else if (sub.mode === 'timed') timedXP += xpEarned;
-      else if (sub.mode === 'mock') mockXP += xpEarned;
-
-      // Add to recent history if it's one of the latest 5
-      if (recentHistory.length < 5) {
-        recentHistory.push({
-          title: sub.title,
-          date: date.toISOString(),
-          xp: xpEarned,
-          mode: sub.mode
-        });
-      }
-    });
-
-    const highestDayXP = Object.values(dailyXPMap).length > 0 ? Math.max(...Object.values(dailyXPMap)) : 0;
-    
-    // Streak and other bonuses are whatever is left over from their actual total XP
-    const calculatedXPFromTests = practiceXP + timedXP + mockXP;
-    const streakXP = Math.max(0, user.xp - calculatedXPFromTests);
-
-    const { currentLevel, nextLevel, progress } = getUserLevel(user.xp);
-    
-    // Force sync the user level in DB if it mismatches
-    if (user.level !== currentLevel.level) {
-       await prisma.user.update({ where: { id: userId }, data: { level: currentLevel.level } });
-       user.level = currentLevel.level;
+      if (entry.ruleId.startsWith('daily_quiz')) dailyQuizXP += netDelta;
+      else if (entry.ruleId.startsWith('weekly_mock')) weeklyMockXP += netDelta;
+      else if (entry.ruleId === 'subject_completion') subjectCompletionXP += netDelta;
+      else if (entry.ruleId.startsWith('streak_')) streakMilestoneXP += netDelta;
+      else otherXP += netDelta;
     }
 
-    // Format levels for frontend mapping
-    const formattedLevels = XP_LEVELS.map((l, index) => {
-      const next = XP_LEVELS[index + 1];
-      return {
-        lvl: l.level,
-        name: l.name,
-        min: l.xpRequired,
-        max: next ? next.xpRequired : l.xpRequired + 50000
-      };
-    });
+    const highestDayXP =
+      Object.values(dailyXPMap).length > 0 ? Math.max(...Object.values(dailyXPMap)) : 0;
 
-    // Calculate percentages for sources
-    const totalXP = Math.max(1, user.xp); // prevent divide by zero
+    const formattedLevels = XP_LEVELS.map((l) => ({
+      lvl: l.level,
+      name: l.name,
+      icon: l.icon,
+      min: l.min,
+      max: l.max,
+    }));
+
+    const denom = Math.max(1, summary.wallet.totalEarnedXp);
     const sources = [
-      { name: 'Practice Questions', xp: practiceXP, percentage: Math.round((practiceXP / totalXP) * 100), color: 'bg-primary-500' },
-      { name: 'Sectional / Timed Tests', xp: timedXP, percentage: Math.round((timedXP / totalXP) * 100), color: 'bg-purple-500' },
-      { name: 'Full-Length Mock Exams', xp: mockXP, percentage: Math.round((mockXP / totalXP) * 100), color: 'bg-indigo-500' },
-      { name: 'Streak Rewards & Milestones', xp: streakXP, percentage: Math.round((streakXP / totalXP) * 100), color: 'bg-orange-500' }
+      {
+        name: 'Daily 20 MCQs',
+        xp: dailyQuizXP,
+        percentage: Math.max(0, Math.round((dailyQuizXP / denom) * 100)),
+        color: 'bg-primary-500',
+      },
+      {
+        name: 'Designated Weekly Mocks',
+        xp: weeklyMockXP,
+        percentage: Math.max(0, Math.round((weeklyMockXP / denom) * 100)),
+        color: 'bg-indigo-500',
+      },
+      {
+        name: 'Subject Completion',
+        xp: subjectCompletionXP,
+        percentage: Math.max(0, Math.round((subjectCompletionXP / denom) * 100)),
+        color: 'bg-emerald-500',
+      },
+      {
+        name: 'Streak Milestones',
+        xp: streakMilestoneXP,
+        percentage: Math.max(0, Math.round((streakMilestoneXP / denom) * 100)),
+        color: 'bg-orange-500',
+      },
+      ...(otherXP !== 0
+        ? [
+            {
+              name: 'Opening / Adjustments',
+              xp: otherXP,
+              percentage: Math.max(0, Math.round((otherXP / denom) * 100)),
+              color: 'bg-slate-500',
+            },
+          ]
+        : []),
     ];
+
+    const recentHistory = ledgerEntries.slice(0, 8).map((e) => ({
+      id: e.id,
+      title: e.title,
+      date: e.occurredAt,
+      istDate: e.istDate,
+      type: e.type,
+      ruleId: e.ruleId,
+      xp:
+        e.type === 'reward'
+          ? e.earnedXp
+          : e.type === 'penalty'
+          ? -e.assessedPenaltyXp
+          : e.walletDeltaXp,
+      walletDeltaXp: e.walletDeltaXp,
+      assessedPenaltyXp: e.assessedPenaltyXp,
+    }));
 
     return NextResponse.json({
       success: true,
       data: {
         user: {
-          name: user.name || 'Student',
-          xp: user.xp,
-          level: user.level,
-          streak: user.streak,
-          rank: currentLevel.name,
-          levelMin: currentLevel.xpRequired,
-          levelMax: nextLevel ? nextLevel.xpRequired : currentLevel.xpRequired,
-          progressPercentage: progress
+          name: dbUser?.name || 'Student',
+          xp: summary.wallet.netXp,
+          netXp: summary.wallet.netXp,
+          availableXp: summary.wallet.availableXp,
+          totalEarnedXp: summary.wallet.totalEarnedXp,
+          totalAssessedPenaltyXp: summary.wallet.totalAssessedPenaltyXp,
+          totalWalletDeductedPenaltyXp: summary.wallet.totalWalletDeductedPenaltyXp,
+          totalSpentXp: summary.wallet.totalSpentXp,
+          level: summary.wallet.rankLevel,
+          streak: summary.streaks.currentStreak,
+          bestStreak: summary.streaks.bestStreak,
+          consistencyScore: summary.streaks.consistencyScore,
+          rank: summary.wallet.rank,
+          rankIcon: summary.wallet.rankIcon,
+          levelMin: XP_LEVELS.find((l) => l.level === summary.wallet.rankLevel)?.min ?? 0,
+          levelMax: summary.wallet.nextRank?.min ?? summary.policy.champion_cap.min_net_xp,
+          progressPercentage: summary.wallet.levelProgress,
+          championProgress: summary.wallet.championProgress,
         },
         analytics: {
           todayXP,
@@ -132,12 +156,15 @@ export async function GET(request: NextRequest) {
           monthlyXP,
           averageDayXP: Math.round(monthlyXP / 30) || 0,
           averageWeekXP: Math.round(monthlyXP / 4) || 0,
-          highestDayXP: Math.max(todayXP, highestDayXP)
+          highestDayXP: Math.max(todayXP, highestDayXP),
         },
+        dailyChallenge: summary.dailyChallenge,
+        streaks: summary.streaks,
+        championCap: summary.championCap,
         recentHistory,
         sources,
-        levels: formattedLevels
-      }
+        levels: formattedLevels,
+      },
     });
   } catch (error) {
     console.error('Error fetching XP data:', error);

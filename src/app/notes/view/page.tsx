@@ -4,14 +4,13 @@ import React, { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { useUser } from "@/context/UserContext";
 import PDFViewer from "@/components/PDFViewer";
 import pricingData from '@/data/pricing.json';
 
 interface Note {
   id: string;
   title: string;
-  pdfUrl: string;
+  pdfUrl: string | null;
   subjectId: string;
   sortOrder: number;
   isFree?: boolean;
@@ -20,11 +19,11 @@ interface Note {
 function NotesViewContent() {
   const searchParams = useSearchParams();
   const subjectId = searchParams.get("subjectId");
+  const noteId = searchParams.get("noteId");
   const subjectName = searchParams.get("subjectName") || "Subject";
   const examName = searchParams.get("examName") || "Exam";
   
   const router = useRouter();
-  const { user } = useUser();
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedNote, setSelectedNote] = useState<Note | null>(null);
@@ -45,11 +44,7 @@ function NotesViewContent() {
   }, []);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const userPlan = user?.planType?.toLowerCase() || '';
-  const isElite = userPlan.includes('elite');
-  const hasNotesPass = userPlan.includes('notespass');
   const selectedNoteIndex = notes.findIndex(n => n.id === selectedNote?.id);
-  const canAccessNote = isElite || hasNotesPass || (selectedNote?.isFree === true);
   const elitePlan = pricingData.plans.find((p: any) => p.id === 'elite');
 
   const handleUpgradeElite = () => {
@@ -69,7 +64,10 @@ function NotesViewContent() {
         </div>
         
         <h2 className="text-2xl font-display font-bold text-dark-900 mb-3">Premium Notes Locked</h2>
-        <p className="text-dark-500 mb-8 max-w-md">Detailed PDF notes and study materials are exclusively available for premium members. Choose a plan to unlock!</p>
+        <p className="text-dark-500 mb-4 max-w-md">Unlock this note with a Notes Pass, Elite, or XP if it is listed in the store.</p>
+        <Link href="/rewards" className="mb-6 text-sm font-bold text-primary-700 hover:underline">
+          Browse XP Store
+        </Link>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full mb-4 text-left">
           {/* Notes Pass Card */}
@@ -133,26 +131,28 @@ function NotesViewContent() {
       return;
     }
 
+    const controller = new AbortController();
     setLoading(true);
-    fetch(`/api/notes?subjectId=${subjectId}`)
+    setNotes([]);
+    setSelectedNote(null);
+    fetch(`/api/notes?subjectId=${encodeURIComponent(subjectId)}`, { signal: controller.signal })
       .then((res) => {
-        if (!res.ok) throw new Error("Network response was not ok");
+        if (!res.ok) throw new Error("Could not load notes");
         return res.json();
       })
-      .then((json) => {
-        if (json.data) {
-          setNotes(json.data);
-          if (json.data.length > 0) {
-            setSelectedNote(json.data[0]);
-          }
-        }
-        setLoading(false);
+      .then((json: { data: Note[] }) => {
+        if (controller.signal.aborted) return;
+        setNotes(json.data);
+        setSelectedNote(json.data.find((note) => note.id === noteId) ?? json.data[0] ?? null);
       })
-      .catch((err) => {
-        console.error("Failed to fetch notes", err);
-        setLoading(false);
+      .catch((error) => {
+        if (!controller.signal.aborted) console.error("Failed to fetch notes", error);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
       });
-  }, [subjectId]);
+    return () => controller.abort();
+  }, [subjectId, noteId]);
 
   // Screenshot & Content Protection Blocker
   useEffect(() => {
@@ -464,7 +464,7 @@ function NotesViewContent() {
             {/* The Document */}
             <div className="flex-1 overflow-hidden hide-scrollbar flex justify-center pt-2 bg-dark-50">
               {selectedNote ? (
-                canAccessNote ? (
+                selectedNote.pdfUrl ? (
                   <div className="transition-transform duration-200 ease-out flex justify-center h-full w-full">
                     <div style={{ width: '100%', height: '100%' }}>
                       <PDFViewer fileUrl={selectedNote.pdfUrl} zoom={zoom} twoPageMode={isTwoPage} viewMode={viewMode} />
@@ -536,7 +536,7 @@ function NotesViewContent() {
             {/* Main Note View */}
             <div className="flex-1 overflow-hidden hide-scrollbar flex justify-center pt-2 bg-dark-50">
               {selectedNote ? (
-                canAccessNote ? (
+                selectedNote.pdfUrl ? (
                   <div className="transition-transform duration-200 ease-out flex justify-center h-full w-full">
                     <div style={{ width: '100%', height: '100%' }}>
                       <PDFViewer fileUrl={selectedNote.pdfUrl} zoom={zoom} twoPageMode={isTwoPage} viewMode={viewMode} />
