@@ -4,36 +4,14 @@ import { notFound } from 'next/navigation';
 import PrintButton from './PrintButton';
 
 export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
-  const resolvedParams = await params;
-  const { id } = resolvedParams;
-  
-  let payment: any = null;
-
-  if (id === 'test_receipt_123') {
-    // Return dummy data for testing
-    payment = {
-      id: 'test_receipt_123',
-      createdAt: new Date(),
-      planId: 'Elite Master Plan',
-      amount: 2999,
-      status: 'SUCCESS',
-      coupon: null,
-      razorpayPaymentId: 'pay_test_abc123',
-      user: {
-        name: 'Test User',
-        email: 'test@example.com',
-        mobile: '9876543210'
-      }
-    };
-  } else {
-    payment = await prisma.paymentHistory.findUnique({
-      where: { id: id },
-      include: {
-        user: true,
-        coupon: true
-      }
-    });
-  }
+  const { id } = await params;
+  const payment = await prisma.paymentHistory.findUnique({
+    where: { id },
+    include: {
+      user: true,
+      coupon: true
+    }
+  });
 
   if (!payment || payment.status !== 'SUCCESS') {
     notFound();

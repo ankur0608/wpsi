@@ -871,3 +871,16 @@ model AdminAuditLog {
 
     @@index([targetUserId, createdAt])
 }
+
+model StudyResource {
+    id          String   @id @default(cuid())
+    kind        String
+    title       String
+    description String
+    price       Int
+    isPublished Boolean  @default(false)
+    details     Json
+    items       String[] @default([])
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+}

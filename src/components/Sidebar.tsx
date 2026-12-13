@@ -10,11 +10,12 @@ import XpRankIcon from "./XpRankIcon";
 import { Home, BookOpen, ClipboardList, FileText, Layers, LibraryBig, Search, Users, TrendingUp, BarChart3, Bookmark, UserPlus, Tag, Zap, Flame, Star, ChevronsUpDown, X, Lock, Gift, Trophy } from 'lucide-react';
 
 interface SidebarProps {
+  desktopHidden: boolean;
   isOpen: boolean;
   onClose: () => void;
 }
 
-export default function Sidebar({ isOpen, onClose }: SidebarProps) {
+export default function Sidebar({ desktopHidden, isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { user, loading } = useUser();
   const displayName = user?.name?.trim() || "Profile";
@@ -51,7 +52,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       ></div>
 
       {/* Sidebar */}
-      <aside className={`fixed inset-y-0 left-0 w-[280px] bg-white border-r border-dark-100 z-50 transform lg:static transition-transform duration-300 ease-in-out flex flex-col shadow-2xl lg:shadow-none print:hidden ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+      <aside className={`fixed inset-y-0 left-0 w-[280px] bg-white border-r border-dark-100 z-50 transform lg:static transition-transform duration-300 ease-in-out flex flex-col shadow-2xl lg:shadow-none print:hidden ${desktopHidden ? 'lg:hidden' : ''} ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
         
         {/* Logo section */}
         <div className="h-20 flex items-center px-6 border-b border-dark-100 shrink-0">

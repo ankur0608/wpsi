@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRight, Info, Printer, X } from "lucide-react";
-import { gujaratiFacts, resourceItems, sampleFacts, type Book, type Resource } from "@/data/study-resources";
+import type { Book, Resource } from "@/data/study-resources";
 import { BookMedia, Price, money } from "./ResourceCards";
-import { cartSummary, updateLibrary, useDemoLibrary } from "./demo-library";
+import { cartSummary, useCatalog, updateLibrary, useDemoLibrary } from "./demo-library";
 import styles from "./study-resources.module.css";
 
 export type DialogView =
@@ -18,32 +18,26 @@ export function Notice({ children }: { children: React.ReactNode }) {
 }
 
 function Sample({ item }: { item: Book }) {
-  const translation = item.language === "Gujarati" ? gujaratiFacts[item.subject] : undefined;
   return (
     <article className={styles.sample}>
       <p className={styles.eyebrow}>Free sample</p>
       <h3>{item.title}</h3>
-      <h4>Quick revision</h4>
-      <ul>{sampleFacts[item.subject]?.map(fact => <li key={fact}>{fact}</li>)}</ul>
-      {translation && <div lang="gu">
-        <h4>ગુજરાતી નોંધ</h4>
-        <ul>{translation.map(fact => <li key={fact}>{fact}</li>)}</ul>
-      </div>}
-      <h4>Active recall</h4>
-      <p>Close the notes and explain one key fact in your own words.</p>
+      <p style={{ whiteSpace: "pre-wrap" }}>{item.preview}</p>
+      {item.previewUrl && <a href={item.previewUrl} target="_blank" rel="noopener noreferrer" className={styles.button}>Open preview file</a>}
     </article>
   );
 }
 
 function Checkout({ back, finish }: { back: () => void; finish: () => void }) {
   const library = useDemoLibrary();
-  const cart = cartSummary(library.cart);
+  const catalog = useCatalog();
+  const cart = cartSummary(library.cart, catalog);
   const [confirmed, setConfirmed] = useState(false);
 
   function placeOrder() {
     if (!confirmed) return;
     updateLibrary(current => {
-      const order = cartSummary(current.cart);
+      const order = cartSummary(current.cart, catalog);
       if (!order.items.length) return current;
       return {
         ...current,
@@ -77,8 +71,9 @@ function Checkout({ back, finish }: { back: () => void; finish: () => void }) {
 
 function Library({ open, toggleSave }: { open: (view: DialogView) => void; toggleSave: (id: string) => void }) {
   const library = useDemoLibrary();
-  const owned = resourceItems(library.owned);
-  const saved = resourceItems(library.saved);
+  const catalog = useCatalog();
+  const owned = catalog.resourceItems(library.owned);
+  const saved = catalog.resourceItems(library.saved);
   return (
     <div className={styles.dialogBody}>
       <Notice>Your saved resources and demo orders are stored in this browser.</Notice>
@@ -118,7 +113,8 @@ export default function ResourceDialog({ view, open, close, activate, actionLabe
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const library = useDemoLibrary();
-  const cart = cartSummary(library.cart);
+  const catalog = useCatalog();
+  const cart = cartSummary(library.cart, catalog);
 
   useEffect(() => {
     const element = dialog.current!;
@@ -151,17 +147,17 @@ export default function ResourceDialog({ view, open, close, activate, actionLabe
         {view.item.kind === "bundle" ? <>
           <p>{view.item.description}</p>
           <h3>Included resources</h3>
-          {resourceItems(view.item.items).map(item => <div className={styles.listItem} key={item.id}>
+          {catalog.resourceItems(view.item.items).map(item => <div className={styles.listItem} key={item.id}>
             <div><strong>{item.title}</strong><p className={styles.muted}>{item.format} · {item.language}{library.owned.includes(item.id) ? " · In your library" : ""}</p></div>
             <span>{item.price ? money(item.price) : "Free"}</span>
           </div>)}
         </> : <div className={styles.detailGrid}>
           <BookMedia key={view.item.id} item={view.item} />
           <div className={styles.detailCopy}>
-            <div className={styles.meta}><span className={styles.tag}>{view.item.language}</span><span className={styles.tag}>{view.item.format}</span><span className={styles.tag}>Demo</span></div>
+            <div className={styles.meta}><span className={styles.tag}>{view.item.language}</span><span className={styles.tag}>{view.item.format}</span></div>
             <p>{view.item.description}</p>
             <p lang="gu">{view.item.gujaratiTitle}</p>
-            <p className={styles.muted}>{view.item.pages} planned pages · {view.item.exams}</p>
+            <p className={styles.muted}>{view.item.pages} pages · {view.item.exams}</p>
             <button type="button" className={styles.button} onClick={() => {
               if (view.item.kind !== "bundle") open({ kind: "sample", item: view.item });
             }}>Read free sample <ArrowRight size={16} /></button>
