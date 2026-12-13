@@ -5,7 +5,8 @@ import {
   Atom, BookOpen, ChartNoAxesColumn, ChevronLeft, ChevronRight, Clock,
   Globe, GraduationCap, Landmark, Leaf, Map, Monitor, Orbit, Star,
 } from "lucide-react";
-import { resourceItems, type Book, type Resource } from "@/data/study-resources";
+import { useCatalog } from "./demo-library";
+import type { Book, Resource } from "@/data/study-resources";
 import styles from "./study-resources.module.css";
 
 const icons = {
@@ -39,7 +40,7 @@ function Cover({ item, slide = 0 }: { item: Book; slide?: number }) {
       </>}
       {slide === 2 && <>
         <strong>Inside this guide</strong>
-        <ul><li>Concept notes</li><li>Revision points</li><li>Practice questions</li></ul>
+        <span>{item.subject} · {item.pages} pages</span>
         <ResourceIcon name={item.icon} size={30} />
       </>}
     </div>
@@ -78,6 +79,7 @@ export function BookMedia({ item, saved, onSave }: {
 }
 
 function BundleCovers({ item }: { item: Extract<Resource, { kind: "bundle" }> }) {
+  const { resourceItems } = useCatalog();
   return (
     <div className={`${styles.media} ${styles.bundleMedia}`} aria-hidden="true">
       {resourceItems(item.items).slice(0, 3).map(resource => <Cover key={resource.id} item={resource} />)}
@@ -86,6 +88,7 @@ function BundleCovers({ item }: { item: Extract<Resource, { kind: "bundle" }> })
 }
 
 export function Price({ item }: { item: Resource }) {
+  const { resourceItems } = useCatalog();
   const listPrice = item.kind === "bundle"
     ? resourceItems(item.items).reduce((sum, resource) => sum + resource.price, 0)
     : item.listPrice;
@@ -110,7 +113,7 @@ export default function ResourceCard({ item, saved, onSave, onDetails, onAction,
             <span className={styles.tag}>Bundle</span><span>{item.items.length} resources</span>
           </> : <>
             <span className={`${styles.tag} ${item.price ? "" : styles.freeTag}`}>{item.price ? "Paid" : "Free"}</span>
-            <span className={styles.tag}>{item.language}</span><span>{item.pages} planned pages</span>
+            <span className={styles.tag}>{item.language}</span><span>{item.pages} pages</span>
           </>}
         </div>
         <h3><button type="button" className={styles.titleButton} onClick={onDetails}>{item.title}</button></h3>

@@ -1,7 +1,14 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
-import { getResource, memberIds, resourceItems } from "@/data/study-resources";
+import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
+import { createCatalog, memberIds } from "@/data/study-resources";
+
+export const CatalogContext = createContext<ReturnType<typeof createCatalog> | null>(null);
+export function useCatalog() {
+  const catalog = useContext(CatalogContext);
+  if (!catalog) throw new Error("Missing study catalog.");
+  return catalog;
+}
 
 type Order = { id: string; items: string[]; total: number; physical: boolean; date: string };
 type Library = {
@@ -28,7 +35,7 @@ function snapshot() {
 function parse(data: string): Library {
   try {
     const { cart, owned, saved, orders }: Library = { ...emptyLibrary, ...JSON.parse(data) };
-    return { cart: cart.filter(id => getResource(id)), owned, saved, orders };
+    return { cart, owned, saved, orders };
   } catch {
     return emptyLibrary;
   }
@@ -48,7 +55,11 @@ function subscribe(listener: () => void) {
 
 export function useDemoLibrary() {
   const data = useSyncExternalStore(subscribe, snapshot, () => emptySnapshot);
-  return useMemo(() => parse(data), [data]);
+  const { getResource } = useCatalog();
+  return useMemo(() => {
+    const library = parse(data);
+    return { ...library, cart: library.cart.filter(id => getResource(id)) };
+  }, [data, getResource]);
 }
 
 export function updateLibrary(update: (library: Library) => Library) {
@@ -62,7 +73,7 @@ export function updateLibrary(update: (library: Library) => Library) {
   listeners.forEach(listener => listener());
 }
 
-export function cartSummary(ids: string[]) {
+export function cartSummary(ids: string[], { getResource, resourceItems }: ReturnType<typeof createCatalog>) {
   const items = ids.flatMap(id => {
     const item = getResource(id);
     return item ? [item] : [];

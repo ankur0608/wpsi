@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import StudyResources from "@/components/study-resources/StudyResources";
+import QueryProvider from "@/providers/QueryProvider";
 import { requireStudyResourceLogin } from "@/lib/study-resource-auth";
 
 export const metadata: Metadata = {
@@ -9,5 +10,5 @@ export const metadata: Metadata = {
 
 export default async function BooksPage() {
   await requireStudyResourceLogin();
-  return <StudyResources />;
+  return <QueryProvider><StudyResources /></QueryProvider>;
 }

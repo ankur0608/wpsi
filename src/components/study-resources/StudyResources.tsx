@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Check, ChevronRight, ClipboardList, LibraryBig, Search, ShoppingBag } from "lucide-react";
-import { books, bundles, getResource, memberIds, resourceItems, type Resource } from "@/data/study-resources";
+import { ArrowRight, BookOpen, Check, ChevronRight, ClipboardList, LibraryBig, RefreshCw, Search, ShoppingBag } from "lucide-react";
+import { createCatalog, memberIds, type Book, type Resource } from "@/data/study-resources";
 import ResourceCard from "./ResourceCards";
 import ResourceDialog, { Notice, type DialogView } from "./ResourceDialog";
-import { updateLibrary, useDemoLibrary } from "./demo-library";
+import { CatalogContext, useCatalog, updateLibrary, useDemoLibrary } from "./demo-library";
 import styles from "./study-resources.module.css";
 
 type View = "all" | "bundles" | "saved";
@@ -14,7 +15,7 @@ type Filters = { query: string; access: string; language: string; format: string
 type FilterKey = Exclude<keyof Filters, "query">;
 type FilterOption = [FilterKey, string, string[]];
 const defaults: Filters = { query: "", access: "", language: "", format: "", subject: "", exam: "", sort: "" };
-const bookFilters: FilterOption[] = [
+const filtersFor = (books: Book[]): FilterOption[] => [
   ["format", "Format", ["PDF", "Ebook", "Physical"]],
   ["access", "Access", ["Free", "Paid"]],
   ["language", "Language", ["Gujarati", "English"]],
@@ -24,7 +25,7 @@ const bookFilters: FilterOption[] = [
 ];
 const tabs: [View, string][] = [["all", "All books"], ["bundles", "Bundles"], ["saved", "Saved"]];
 
-function filterResources(items: Resource[], filters: Filters) {
+function filterResources(items: Resource[], filters: Filters, resourceItems: (ids: string[]) => Book[]) {
   const query = filters.query.trim().toLowerCase();
   const matches = items.filter(item => {
     const members = item.kind === "bundle" ? resourceItems(item.items) : [item];
@@ -71,7 +72,57 @@ function Hero({ showFree }: { showFree: () => void }) {
   </section>;
 }
 
+function CatalogStatus({ state, retry }: { state: "loading" | "empty" | "error" | "login"; retry: () => void }) {
+  const [heading, detail] = {
+    loading: ["Loading your study resources", "Fetching the latest books and PDFs…"],
+    empty: ["No books published yet", "New books and PDFs will appear here as soon as they’re published."],
+    error: ["We couldn’t load the books", "Try again in a moment, or explore other study resources in the meantime."],
+    login: ["Your session has expired", "Sign in again to view the book catalog."],
+  }[state];
+  return <div className={styles.shell}>
+    <nav className={styles.breadcrumb} aria-label="Breadcrumb">
+      <Link href="/dashboard">Dashboard</Link><ChevronRight size={14} />Books &amp; PDFs
+    </nav>
+    <section className={styles.catalogStatus} role={state === "error" ? "alert" : "status"}>
+      <span className={styles.statusIcon}><BookOpen size={34} aria-hidden="true" /></span>
+      <h1>{heading}</h1>
+      <p>{detail}</p>
+      {state === "loading" ? <div className={styles.loadingLine} /> :
+        <div className={styles.statusActions}>
+          {state === "login" ? <Link className={styles.primary} href="/login">Sign in</Link> :
+            <button className={styles.primary} onClick={retry}><RefreshCw size={16} />{state === "empty" ? "Refresh" : "Try again"}</button>}
+          <Link href="/dashboard/pyqs" className={styles.button}><ClipboardList size={16} />Browse PYQs</Link>
+          <Link href="/dashboard/lessons" className={styles.button}>Interactive lessons <ArrowRight size={16} /></Link>
+        </div>}
+    </section>
+  </div>;
+}
+
 export default function StudyResources() {
+  const query = useQuery({
+    queryKey: ["study-resources"],
+    queryFn: async ({ signal }): Promise<Resource[]> => {
+      const res = await fetch("/api/books", { signal, cache: "no-store" });
+      if (res.status === 401) throw new Error("login");
+      if (!res.ok) throw new Error("unavailable");
+      const json = await res.json();
+      if (!Array.isArray(json.data)) throw new Error("invalid");
+      return json.data;
+    },
+    staleTime: 0,
+    retry: false,
+  });
+  const catalog = useMemo(() => createCatalog(query.data ?? []), [query.data]);
+  if (!query.data?.length || query.isError) {
+    const state = query.isFetching ? "loading" : query.error?.message === "login" ? "login" : query.isError ? "error" : "empty";
+    return <CatalogStatus state={state} retry={() => void query.refetch()} />;
+  }
+  return <CatalogContext.Provider value={catalog}><Catalog key={query.dataUpdatedAt} /></CatalogContext.Provider>;
+}
+
+function Catalog() {
+  const { books, bundles, getResource, resourceItems } = useCatalog();
+  const bookFilters = filtersFor(books);
   const library = useDemoLibrary();
   const [filters, setFilters] = useState(defaults);
   const [view, setView] = useState<View>("all");
@@ -79,7 +130,7 @@ export default function StudyResources() {
   const [message, setMessage] = useState("");
 
   const candidates: Resource[] = view === "bundles" ? bundles : books;
-  const results = filterResources(view === "saved" ? candidates.filter(item => library.saved.includes(item.id)) : candidates, filters);
+  const results = filterResources(view === "saved" ? candidates.filter(item => library.saved.includes(item.id)) : candidates, filters, resourceItems);
 
   function changeFilter<Key extends keyof Filters>(key: Key, value: Filters[Key]) {
     setFilters(current => ({ ...current, [key]: value }));
@@ -168,7 +219,7 @@ export default function StudyResources() {
       <div className={styles.benefits}>
         {["Preview before purchase", "Individual & bundle options", "Gujarati & English"].map(text => <span key={text}><Check size={16} aria-hidden="true" />{text}</span>)}
       </div>
-      <Notice>Demo catalog with sample content, illustrative prices and planned page counts. Checkout simulates orders.</Notice>
+      <Notice>Checkout is a simulation. No payments or deliveries are made.</Notice>
       <section id="resource-catalog" className={styles.catalog} aria-labelledby="catalog-heading">
         <div className={styles.sectionHeading}>
           <h2 id="catalog-heading">Explore resources</h2>
@@ -196,7 +247,7 @@ export default function StudyResources() {
         {results.length ? <div className={styles.grid}>
           {results.map(item => <ResourceCard key={item.id} item={item} saved={library.saved.includes(item.id)}
             onSave={() => toggleSave(item.id)} onDetails={() => open({ kind: "details", item })} onAction={() => activate(item)} actionLabel={actionLabel(item)} />)}
-        </div> : <p className={styles.empty}>{view === "saved" && !candidates.some(item => library.saved.includes(item.id))
+        </div> : <p className={styles.empty}>{!books.length ? "No books have been published yet." : view === "saved" && !candidates.some(item => library.saved.includes(item.id))
           ? "Save a resource to find it here." : "No resources match your filters."}</p>}
       </section>
       {dialog && <ResourceDialog view={dialog} open={open} close={close} activate={activate} actionLabel={actionLabel} toggleSave={toggleSave} message={message} />}

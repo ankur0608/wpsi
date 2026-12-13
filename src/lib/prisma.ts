@@ -22,7 +22,9 @@ const createPrismaClient = () => {
     });
 };
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+// Hot reload can retain a client created before the catalog model was generated.
+const cached = globalForPrisma.prisma;
+export const prisma = cached?.studyResource ? cached : createPrismaClient();
 
 if (process.env.NODE_ENV !== "production") {
     globalForPrisma.prisma = prisma;

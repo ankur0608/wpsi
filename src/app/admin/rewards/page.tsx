@@ -434,6 +434,7 @@ export default function AdminRewardsPage() {
               </span>
             </button>
 
+            {admin.role === "SUPER_ADMIN" && <Link href="/admin/books" className="rounded-xl bg-primary-600 px-3 py-2 text-xs font-bold text-white">Books</Link>}
             <button
               type="button"
               onClick={() => loadOverview(searchQuery, selectedStudentId)}

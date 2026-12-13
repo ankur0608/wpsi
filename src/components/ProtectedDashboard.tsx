@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
-import { UserProvider, useUser } from '@/context/UserContext';
+import { useUser } from '@/context/UserContext';
 
 import MobileBottomTab from './MobileBottomTab';
 
@@ -11,11 +11,17 @@ interface ProtectedDashboardProps {
   children: React.ReactNode;
 }
 
+export const DesktopSidebarContext = React.createContext<{
+  sidebarHidden: boolean;
+  toggleSidebar: () => void;
+} | null>(null);
+
 function ProtectedShell({ children }: ProtectedDashboardProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, loading } = useUser();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [sidebarHidden, setSidebarHidden] = useState(false);
   
   const isReceiptPage = pathname?.includes('/dashboard/payments/receipt/');
 
@@ -27,7 +33,8 @@ function ProtectedShell({ children }: ProtectedDashboardProps) {
 
   useEffect(() => {
     setIsMobileSidebarOpen(false);
-  }, []);
+    setSidebarHidden(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (isMobileSidebarOpen) {
@@ -62,6 +69,7 @@ function ProtectedShell({ children }: ProtectedDashboardProps) {
     <div className={`text-dark-800 font-sans antialiased flex h-[100dvh] overscroll-none overflow-hidden selection:bg-primary-200 selection:text-primary-900 w-full bg-dark-50 ${isReceiptPage ? 'bg-white' : ''} print:block print:h-auto print:overflow-visible print:bg-white`}>
       {!isReceiptPage && (
         <Sidebar
+          desktopHidden={sidebarHidden}
           isOpen={isMobileSidebarOpen}
           onClose={() => setIsMobileSidebarOpen(false)}
         />
@@ -73,7 +81,9 @@ function ProtectedShell({ children }: ProtectedDashboardProps) {
           </div>
         )}
         <div className="flex-1 print:block">
-          {children}
+          <DesktopSidebarContext.Provider value={{ sidebarHidden, toggleSidebar: () => setSidebarHidden(hidden => !hidden) }}>
+            {children}
+          </DesktopSidebarContext.Provider>
         </div>
         {!isReceiptPage && (
           <div className="print:hidden">
