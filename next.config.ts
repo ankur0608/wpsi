@@ -40,6 +40,16 @@ const nextConfig: NextConfig = {
     async redirects() {
     return [
       {
+        source: '/pyqs',
+        destination: '/dashboard/pyqs',
+        permanent: true,
+      },
+      {
+        source: '/books',
+        destination: '/dashboard/books',
+        permanent: true,
+      },
+      {
         source: '/blog/final-week-revision-plan',
         destination: '/blog/syllabus-90-days#final-week-checklist',
         permanent: true,

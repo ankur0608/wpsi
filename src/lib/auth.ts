@@ -61,8 +61,7 @@ export async function verifySessionToken(token?: string | null): Promise<Session
   }
 }
 
-export async function getSessionFromRequest(request: NextRequest) {
-  const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+export async function getSessionFromToken(token?: string | null) {
   const payload = await verifySessionToken(token);
 
   if (!payload) return null;
@@ -70,7 +69,8 @@ export async function getSessionFromRequest(request: NextRequest) {
   if (payload.deviceId) {
     try {
       const activeDevice = await prisma.device.findUnique({
-        where: { deviceId: payload.deviceId }
+        where: { deviceId: payload.deviceId },
+        select: { userId: true },
       });
 
       if (!activeDevice || activeDevice.userId !== payload.userId) {
@@ -83,6 +83,21 @@ export async function getSessionFromRequest(request: NextRequest) {
   }
 
   return payload;
+}
+
+export function getSessionFromRequest(request: NextRequest) {
+  return getSessionFromToken(request.cookies.get(SESSION_COOKIE_NAME)?.value);
+}
+
+export async function getSignedInUserId(token?: string | null) {
+  const session = await getSessionFromToken(token);
+  if (!session) return null;
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: { id: true },
+  });
+  return user?.id ?? null;
 }
 
 export async function setSessionCookie(response: NextResponse, userId: string, deviceId?: string) {

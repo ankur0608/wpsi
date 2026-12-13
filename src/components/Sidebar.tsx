@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { useUser } from "@/context/UserContext";
 import { getUserLevel } from "@/lib/xp";
 import XpRankIcon from "./XpRankIcon";
-import { Home, BookOpen, ClipboardList, Search, Users, TrendingUp, BarChart3, Bookmark, UserPlus, Tag, Zap, Flame, Star, ChevronsUpDown, X, Lock, Gift, Trophy } from 'lucide-react';
+import { Home, BookOpen, ClipboardList, FileText, Layers, LibraryBig, Search, Users, TrendingUp, BarChart3, Bookmark, UserPlus, Tag, Zap, Flame, Star, ChevronsUpDown, X, Lock, Gift, Trophy } from 'lucide-react';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -91,6 +91,19 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 <Link href="/test" onClick={handleLinkClick} className={`sidebar-item ${isActive('/test') ? 'active' : ''} hover:bg-dark-50 font-medium flex items-center px-4 py-3 text-sm rounded-xl group transition-all`}>
                     <ClipboardList className="w-5 h-5 mr-3 group-hover:text-dark-600 transition-colors" />
                     Mock Tests
+                </Link>
+                <p className="text-[10px] font-bold text-dark-400 mt-6 mb-3 px-3 uppercase tracking-widest">Study resources</p>
+                <Link href="/dashboard/lessons" onClick={handleLinkClick} aria-current={isActive('/dashboard/lessons') ? 'page' : undefined} className={`sidebar-item ${isActive('/dashboard/lessons') ? 'active' : ''} hover:bg-dark-50 font-medium flex items-center px-4 py-3 text-sm rounded-xl group transition-all`}>
+                    <Layers className="w-5 h-5 mr-3 group-hover:text-dark-600 transition-colors" />
+                    Interactive lessons
+                </Link>
+                <Link href="/dashboard/pyqs" onClick={handleLinkClick} aria-current={isActive('/dashboard/pyqs') ? 'page' : undefined} className={`sidebar-item ${isActive('/dashboard/pyqs') ? 'active' : ''} hover:bg-dark-50 font-medium flex items-center px-4 py-3 text-sm rounded-xl group transition-all`}>
+                    <FileText className="w-5 h-5 mr-3 group-hover:text-dark-600 transition-colors" />
+                    PYQs
+                </Link>
+                <Link href="/dashboard/books" onClick={handleLinkClick} aria-current={isActive('/dashboard/books') ? 'page' : undefined} className={`sidebar-item ${isActive('/dashboard/books') ? 'active' : ''} hover:bg-dark-50 font-medium flex items-center px-4 py-3 text-sm rounded-xl group transition-all`}>
+                    <LibraryBig className="w-5 h-5 mr-3 group-hover:text-dark-600 transition-colors" />
+                    Books &amp; PDFs
                 </Link>
 
                 <p className="text-[10px] font-bold text-dark-400 mt-6 mb-3 px-3 uppercase tracking-widest">Community</p>

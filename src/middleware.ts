@@ -14,17 +14,6 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(url, 301);
   }
 
-  const token = request.cookies.get('mcq_session')?.value;
-  const path = request.nextUrl.pathname;
-  
-  const isAuthPage = path === '/login' || path === '/register';
-
-  // If the user has a session cookie and is trying to access login/register,
-  // redirect them to the dashboard.
-  if (isAuthPage && token) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
-  }
-
   return NextResponse.next();
 }
 

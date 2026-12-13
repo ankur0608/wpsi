@@ -2,9 +2,38 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { ChevronRight, FileText, Layers, LibraryBig } from "lucide-react";
 import { useUser } from "@/context/UserContext";
 import { subjectMeta, defaultMeta } from "@/lib/subjectMeta";
 import { msUntilISTMidnight } from "@/lib/ist";
+
+const studyResources = [
+  { href: "/dashboard/lessons", title: "Interactive lessons", description: "Explore topics with interactive explanations and activities.", icon: Layers },
+  { href: "/dashboard/pyqs", title: "PYQs", description: "Browse previous-year papers by exam, year, and language.", icon: FileText },
+  { href: "/dashboard/books", title: "Books & PDFs", description: "Explore study guides, PDF samples, and book bundles.", icon: LibraryBig },
+];
+
+function DashboardStudyResources() {
+  return (
+    <section className="w-full" aria-labelledby="study-resources-heading">
+      <h2 id="study-resources-heading" className="mb-3 font-display text-lg font-bold text-dark-800">Study resources</h2>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {studyResources.map(({ href, title, description, icon: Icon }) => (
+          <Link key={href} href={href} className="group flex items-center gap-3 rounded-2xl border border-dark-100 bg-white p-4 shadow-sm transition-colors hover:border-primary-200">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-700">
+              <Icon className="size-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-sm font-bold text-dark-800">{title}</span>
+              <span className="mt-0.5 block text-xs text-dark-500">{description}</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-dark-400 group-hover:text-primary-700" aria-hidden="true" />
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export default function Dashboard() {
   const { user, loading: userLoading, switchExam } = useUser();
@@ -115,7 +144,7 @@ export default function Dashboard() {
   // ONBOARDING MODAL
   if (user && !user.examId) {
     return (
-      <div className="flex h-[80vh] flex-col items-center justify-center p-4">
+      <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-6 p-4 sm:py-8">
         <div className="bg-white border border-dark-200 rounded-3xl p-8 max-w-md w-full shadow-xl text-center relative overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-primary-500 to-emerald-500"></div>
           <div className="w-16 h-16 bg-primary-50 rounded-2xl mx-auto flex items-center justify-center mb-6">
@@ -142,6 +171,7 @@ export default function Dashboard() {
              <div className="text-sm text-dark-500 py-4 animate-pulse">Loading available exams...</div>
           )}
         </div>
+        <DashboardStudyResources />
       </div>
     );
   }
@@ -277,6 +307,8 @@ export default function Dashboard() {
                 <div className="min-w-0"><p className="font-display text-lg sm:text-xl font-bold text-dark-800 leading-none truncate">{stats.mcqsSolved.toLocaleString()}</p><p className="text-[9px] sm:text-[10px] text-dark-500 font-bold uppercase tracking-widest mt-0.5 truncate">MCQs Solved</p></div>
             </div>
         </div>
+
+        <DashboardStudyResources />
 
         {/* ── 3 COLUMN GRID ── */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">

@@ -85,6 +85,9 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
     "/profile": "My Profile",
     "/settings": "Account Settings",
     "/dashboard/payments": "Payment History",
+    "/dashboard/pyqs": "PYQs",
+    "/dashboard/books": "Books & PDFs",
+    "/dashboard/lessons": "Interactive Lessons",
     "/notifications": "Notifications",
     "/xp/history": "XP History",
     "/notes": "Available Notes",
@@ -119,7 +122,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
 
   useEffect(() => { setOpenPopover(null); }, [pathname]);
 
-  const displayTitle = titles[pathname] || "Exams Console";
+  const displayTitle = titles[pathname] || (pathname.startsWith("/dashboard/lessons/") ? "Interactive Lesson" : "Exams Console");
   const displaySubtitle = subtitles[pathname] || "";
 
   const confirmLogout = async () => {

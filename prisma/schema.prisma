@@ -110,6 +110,43 @@ model Exam {
     updatedAt   DateTime  @updatedAt
 }
 
+enum PyqLanguage {
+    English
+    Gujarati
+    Hindi
+}
+
+model PreviousYearPaper {
+    id           String      @id @default(uuid()) @db.Uuid
+    examId       String      @db.VarChar(32)
+    title        String      @db.VarChar(200)
+    year         Int
+    language     PyqLanguage
+    description  String?
+    pdfUrl       String
+    answerKeyUrl String?
+    sourceUrl    String?
+    isPublished  Boolean     @default(false)
+    createdAt    DateTime    @default(now())
+    updatedAt    DateTime    @updatedAt
+
+    @@index([isPublished, year, id])
+    @@index([examId, isPublished, year, id])
+}
+
+model HtmlLesson {
+    id          String   @id @default(uuid()) @db.Uuid
+    title       String   @db.VarChar(160)
+    topic       String   @db.VarChar(120)
+    description String?  @db.VarChar(600)
+    html        String   @db.Text
+    isPublished Boolean  @default(false)
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+
+    @@index([isPublished, createdAt])
+}
+
 model Subject {
     id           String   @id @default(cuid())
     name         String
