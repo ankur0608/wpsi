@@ -36,6 +36,7 @@ export default function LandingFooter() {
             <h4 className="font-bold mb-4 opacity-90">Legal & Support</h4>
             <ul className="space-y-2 text-sm opacity-70">
               <li><Link href="/faq" className="hover:text-brand-400 transition-colors">FAQ</Link></li>
+              <li><Link href="/help-center" className="hover:text-brand-400 transition-colors">Help Center</Link></li>
               <li><Link href="/contact" className="hover:text-brand-400 transition-colors">Contact Us</Link></li>
               <li><Link href="/terms" className="hover:text-brand-400 transition-colors">Terms and Conditions</Link></li>
               <li><Link href="/privacy" className="hover:text-brand-400 transition-colors">Privacy Policy</Link></li>
@@ -69,6 +70,7 @@ export default function LandingFooter() {
           <p>&copy; 2026 Mcqprepzone. All rights reserved.</p>
           <div className="flex space-x-6 flex-wrap justify-center mt-4 md:mt-0">
             <Link href="/faq" className="hover:opacity-100 transition-opacity">FAQ</Link>
+            <Link href="/help-center" className="hover:opacity-100 transition-opacity">Help Center</Link>
             <Link href="/terms" className="hover:opacity-100 transition-opacity">Terms</Link>
             <Link href="/privacy" className="hover:opacity-100 transition-opacity">Privacy</Link>
             <Link href="/cancellation" className="hover:opacity-100 transition-opacity">Cancellation & Refunds</Link>

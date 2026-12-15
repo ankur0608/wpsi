@@ -55,21 +55,49 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (response.status === 401) {
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('mcqp_offline_user');
+        }
         setUser(null);
         return null;
       }
 
       if (!response.ok) {
+        if (typeof window !== 'undefined') {
+          try {
+            const cached = localStorage.getItem('mcqp_offline_user');
+            if (cached) {
+              const parsed = JSON.parse(cached) as User;
+              setUser(parsed);
+              return parsed;
+            }
+          } catch {}
+        }
         setUser(null);
         return null;
       }
 
       const json = await response.json();
       const nextUser = json.data ?? null;
+      if (nextUser && typeof window !== 'undefined') {
+        try {
+          localStorage.setItem('mcqp_offline_user', JSON.stringify(nextUser));
+        } catch {}
+      }
       setUser(nextUser);
       return nextUser;
     } catch (error) {
       console.error('Failed to fetch user:', error);
+      if (typeof window !== 'undefined') {
+        try {
+          const cached = localStorage.getItem('mcqp_offline_user');
+          if (cached) {
+            const parsed = JSON.parse(cached) as User;
+            setUser(parsed);
+            return parsed;
+          }
+        } catch {}
+      }
       setUser(null);
       return null;
     } finally {
@@ -78,6 +106,16 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && typeof navigator !== 'undefined' && !navigator.onLine) {
+      try {
+        const cached = localStorage.getItem('mcqp_offline_user');
+        if (cached) {
+          setUser(JSON.parse(cached) as User);
+          setLoading(false);
+          return;
+        }
+      } catch {}
+    }
     void refreshUser();
   }, []);
 
@@ -137,6 +175,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       console.error('Failed to logout:', error);
     } finally {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('mcqp_offline_user');
+      }
       setUser(null);
     }
   };

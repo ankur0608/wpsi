@@ -147,6 +147,7 @@ export default function DynamicNavbar() {
                     <Link href="/pricing" className={`font-semibold transition-all duration-200 text-sm hover:-translate-y-0.5 inline-block ${linkColorClass}`}>{t('navPricing')}</Link>
                     <Link href="/blog" className={`font-semibold transition-all duration-200 text-sm hover:-translate-y-0.5 inline-block ${linkColorClass}`}>{t('navBlogs')}</Link>
                     <Link href="/about" className={`font-semibold transition-all duration-200 text-sm hover:-translate-y-0.5 inline-block ${linkColorClass}`}>{t('navAbout')}</Link>
+                    <Link href="/help-center" className={`font-semibold transition-all duration-200 text-sm hover:-translate-y-0.5 inline-block ${linkColorClass}`}>Help Center</Link>
                     <Link href="/contact" className={`font-semibold transition-all duration-200 text-sm hover:-translate-y-0.5 inline-block ${linkColorClass}`}>{t('navContact')}</Link>
                 </div>
                 
@@ -262,6 +263,7 @@ export default function DynamicNavbar() {
             <Link href="/pricing" className="block px-4 py-3 rounded-xl hover:bg-dark-50 text-dark-700 font-bold transition-colors">{t('navPricing')}</Link>
             <Link href="/blog" className="block px-4 py-3 rounded-xl hover:bg-dark-50 text-dark-700 font-bold transition-colors">{t('navBlogs')}</Link>
             <Link href="/about" className="block px-4 py-3 rounded-xl hover:bg-dark-50 text-dark-700 font-bold transition-colors">{t('navAbout')}</Link>
+            <Link href="/help-center" className="block px-4 py-3 rounded-xl hover:bg-dark-50 text-dark-700 font-bold transition-colors">Help Center</Link>
             <Link href="/contact" className="block px-4 py-3 rounded-xl hover:bg-dark-50 text-dark-700 font-bold transition-colors">{t('navContact')}</Link>
             
             <div className="px-2 mt-4 space-y-2 border-t border-dark-100 pt-4">

@@ -71,7 +71,7 @@ export default function LessonViewer({ title, documentHtml, children }: LessonVi
               className="hidden items-center gap-2 rounded-lg border border-dark-200 bg-white px-3 py-2 text-sm font-semibold text-dark-700 hover:bg-dark-100 lg:inline-flex"
             >
               {sidebar.sidebarHidden ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-              {sidebar.sidebarHidden ? "Show sidebar" : "Hide sidebar"}
+              {sidebar.sidebarHidden ? "Expand sidebar" : "Collapse sidebar"}
             </button>
           )}
           <button

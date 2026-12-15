@@ -35,6 +35,7 @@ export default function FooterSection() {
                         <li><Link href="/daily-challenge" className="hover:text-accent-400 transition-colors">{t('challengeTitle')}</Link></li>
                         <li><Link href="/faq" className="hover:text-accent-400 transition-colors">FAQ</Link></li>
                         <li><Link href="/contact" className="hover:text-accent-400 transition-colors">{t('navContact')}</Link></li>
+                        <li><Link href="/help-center" className="hover:text-accent-400 transition-colors">Help Center</Link></li>
                         <li><Link href="/support" className="hover:text-accent-400 transition-colors">Support Center</Link></li>
                     </ul>
                 </div>

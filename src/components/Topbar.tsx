@@ -1,14 +1,15 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
-import { Flame, Sparkles, Trophy } from "lucide-react";
+import { Flame, PanelLeftClose, PanelLeftOpen, Search, Sparkles, Trophy } from "lucide-react";
 import XpRankIcon from "./XpRankIcon";
 import { useUser } from "@/context/UserContext";
 import { getUserLevel } from "@/lib/xp";
+import { DesktopSidebarContext } from "./ProtectedDashboard";
 
 interface TopbarProps {
   onMenuClick?: () => void;
@@ -19,6 +20,7 @@ type PopoverKey = "profile" | "notifications" | null;
 export default function Topbar({ onMenuClick }: TopbarProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const desktopSidebar = useContext(DesktopSidebarContext);
   const { user, loading, logout, switchExam } = useUser();
   const displayName = user?.name?.trim() || "Profile";
   const userNetXP = user?.netXp ?? user?.xp ?? 0;
@@ -88,6 +90,10 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
     "/dashboard/pyqs": "PYQs",
     "/dashboard/books": "Books & PDFs",
     "/dashboard/lessons": "Interactive Lessons",
+    "/dashboard/downloads": "Downloads & Offline",
+    "/dashboard/search": "Global Search",
+    "/dashboard/notifications": "Notifications",
+    "/dashboard/refer-invite": "Refer & Invite",
     "/notifications": "Notifications",
     "/xp/history": "XP History",
     "/notes": "Available Notes",
@@ -106,6 +112,10 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
     "/xp": "Your Merit, Wallet & Streaks",
     "/rewards": "Redeem XP & Track Champion Cap",
     "/profile": "Manage Your Personal Details",
+    "/dashboard/downloads": "Offline Study Library",
+    "/dashboard/search": "Search Exams, Topics & Resources",
+    "/dashboard/notifications": "Stay up to date",
+    "/dashboard/refer-invite": "Share & Invite Friends",
     "/notifications": "Stay up to date",
     "/xp/history": "All Time Points Log",
   };
@@ -163,13 +173,27 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
                 </div>
             </div>
             
-            {/* Desktop Page Title */}
-            <div className="hidden md:flex flex-col justify-center flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                   <h2 className="text-xl font-display font-bold text-dark-900 leading-tight truncate">{displayTitle}</h2>
+            {/* Desktop Page Title + Sidebar Collapse Toggle */}
+            <div className="hidden md:flex items-center gap-3 flex-1 min-w-0">
+                {desktopSidebar && (
+                  <button
+                    type="button"
+                    onClick={desktopSidebar.toggleSidebar}
+                    aria-expanded={!desktopSidebar.sidebarHidden}
+                    title={desktopSidebar.sidebarHidden ? "Expand sidebar" : "Collapse sidebar"}
+                    aria-label={desktopSidebar.sidebarHidden ? "Expand sidebar" : "Collapse sidebar"}
+                    className="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-xl border border-dark-200 bg-white hover:bg-dark-50 text-dark-600 hover:text-dark-900 shadow-sm transition-colors shrink-0"
+                  >
+                    {desktopSidebar.sidebarHidden ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+                  </button>
+                )}
+                <div className="flex flex-col justify-center flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                       <h2 className="text-xl font-display font-bold text-dark-900 leading-tight truncate">{displayTitle}</h2>
+                    </div>
+                    {displaySubtitle && <p className="text-[10px] text-primary-600 font-bold uppercase tracking-widest mt-0.5 truncate">{displaySubtitle}</p>}
+                    <div id="topbar-breadcrumbs" className="min-w-0 w-full mt-0.5"></div>
                 </div>
-                {displaySubtitle && <p className="text-[10px] text-primary-600 font-bold uppercase tracking-widest mt-0.5 truncate">{displaySubtitle}</p>}
-                <div id="topbar-breadcrumbs" className="min-w-0 w-full mt-0.5"></div>
             </div>
         </div>
         
@@ -214,6 +238,16 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
               <span className="max-w-[80px] sm:max-w-[120px] truncate">{user?.examId ? allExams.find(e => e.id === user.examId)?.name || 'Select Exam' : 'Select Exam'}</span>
               <svg className="w-3 h-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M8 9l4-4 4 4m0 6l-4 4-4-4"></path></svg>
             </button>
+
+            {/* Global Search Button */}
+            <Link
+              href="/dashboard/search"
+              title="Global Search"
+              aria-label="Global Search"
+              className="w-10 h-10 rounded-full bg-dark-50 flex items-center justify-center text-dark-600 hover:bg-primary-50 hover:text-primary-600 transition-colors shadow-sm"
+            >
+              <Search className="w-5 h-5" />
+            </Link>
 
             {/* Notification Bell */}
             <div className="relative">

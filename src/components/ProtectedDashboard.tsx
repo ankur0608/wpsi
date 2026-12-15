@@ -25,15 +25,19 @@ function ProtectedShell({ children }: ProtectedDashboardProps) {
   
   const isReceiptPage = pathname?.includes('/dashboard/payments/receipt/');
 
+  const isOfflineDownloads =
+    pathname?.startsWith('/dashboard/downloads') &&
+    typeof navigator !== 'undefined' &&
+    !navigator.onLine;
+
   useEffect(() => {
-    if (!loading && !user) {
+    if (!loading && !user && !isOfflineDownloads) {
       router.replace('/login');
     }
-  }, [loading, router, user]);
+  }, [loading, router, user, isOfflineDownloads]);
 
   useEffect(() => {
     setIsMobileSidebarOpen(false);
-    setSidebarHidden(false);
   }, [pathname]);
 
   useEffect(() => {
@@ -61,15 +65,17 @@ function ProtectedShell({ children }: ProtectedDashboardProps) {
     );
   }
 
-  if (!user) {
+  if (!user && !isOfflineDownloads) {
     return null;
   }
 
   return (
+    <DesktopSidebarContext.Provider value={{ sidebarHidden, toggleSidebar: () => setSidebarHidden(hidden => !hidden) }}>
     <div className={`text-dark-800 font-sans antialiased flex h-[100dvh] overscroll-none overflow-hidden selection:bg-primary-200 selection:text-primary-900 w-full bg-dark-50 ${isReceiptPage ? 'bg-white' : ''} print:block print:h-auto print:overflow-visible print:bg-white`}>
       {!isReceiptPage && (
         <Sidebar
           desktopHidden={sidebarHidden}
+          onToggleDesktop={() => setSidebarHidden(hidden => !hidden)}
           isOpen={isMobileSidebarOpen}
           onClose={() => setIsMobileSidebarOpen(false)}
         />
@@ -81,9 +87,7 @@ function ProtectedShell({ children }: ProtectedDashboardProps) {
           </div>
         )}
         <div className="flex-1 print:block">
-          <DesktopSidebarContext.Provider value={{ sidebarHidden, toggleSidebar: () => setSidebarHidden(hidden => !hidden) }}>
-            {children}
-          </DesktopSidebarContext.Provider>
+          {children}
         </div>
         {!isReceiptPage && (
           <div className="print:hidden">
@@ -92,6 +96,7 @@ function ProtectedShell({ children }: ProtectedDashboardProps) {
         )}
       </main>
     </div>
+    </DesktopSidebarContext.Provider>
   );
 }
 

@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Gujarat Government Recruitment and OJAS Advertisements',
-  description: 'Find official Gujarat recruitment advertisements and application information through the Online Job Application System (OJAS).',
+  title: 'Gujarat Government Exams - Syllabus, Eligibility & Mock Tests | Mcqprepzone',
+  description: 'Explore notifications, syllabus, eligibility, and mock tests for Gujarat Government exams including CCE, WPSI, GPSC Class 1/2, Talati, and Police Bharti.',
   alternates: {
     canonical: 'https://mcqprepzone.online/government-exams',
   },
   openGraph: {
-    title: 'Gujarat Government Recruitment and OJAS Advertisements | Mcqprepzone',
-    description: 'Find official Gujarat recruitment advertisements and application information through the Online Job Application System (OJAS).',
+    title: 'Gujarat Government Exams - Syllabus, Eligibility & Mock Tests | Mcqprepzone',
+    description: 'Explore notifications, syllabus, eligibility, and mock tests for Gujarat Government exams including CCE, WPSI, GPSC Class 1/2, Talati, and Police Bharti.',
     url: 'https://mcqprepzone.online/government-exams',
   },
 };
