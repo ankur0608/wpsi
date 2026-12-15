@@ -24,8 +24,6 @@
 .DS_Store
 *.pem
 
-.env
-.env.*
 
 # debug
 npm-debug.log*
@@ -48,3 +46,6 @@ temp_auto_push.bat
 temp_interactive_push.bat
 *backup*.json
 config.bat
+
+.env
+.env.*

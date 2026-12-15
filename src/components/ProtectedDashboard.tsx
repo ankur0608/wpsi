@@ -87,7 +87,9 @@ function ProtectedShell({ children }: ProtectedDashboardProps) {
           </div>
         )}
         <div className="flex-1 print:block">
-          {children}
+          <DesktopSidebarContext.Provider value={{ sidebarHidden, toggleSidebar: () => setSidebarHidden(hidden => !hidden) }}>
+            {children}
+          </DesktopSidebarContext.Provider>
         </div>
         {!isReceiptPage && (
           <div className="print:hidden">
