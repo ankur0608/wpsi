@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { GovernmentExam } from '@/data/governmentExams';
+import { GovernmentExam, ojasExamsBaseline } from '@/data/governmentExams';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +30,7 @@ function parseMarqueeAnnouncements(html: string): GovernmentExam[] {
 
   // Match items like: "GSSSB - Manager Grade- II ( અંતિમ તારીખ 15-December-2026 )"
   const itemRegex =
-    /\b([A-Z][A-Za-z0-9/]{1,15})\s+-\s+([\s\S]+?)(?:\s*\(\s*(?:અંતિમ તારીખ|Last Date)?\s*([0-9]{1,2}-[A-Za-z]+-[0-9]{4})\s*\))?(?=\s+[A-Z][A-Za-z0-9/]{1,15}\s+-\s+|$)/g;
+    /\b([A-Z][A-Z0-9/]{1,15})\s+-\s+([\s\S]+?)(?:\s*\(\s*(?:અંતિમ તારીખ|Last Date)?\s*([0-9]{1,2}-[A-Za-z]+-[0-9]{4})\s*\))?(?=\s+[A-Z][A-Z0-9/]{1,15}\s+-\s+|$)/g;
 
   for (const m of marqueeMatches) {
     const content = stripHtml(m[1]);
@@ -93,23 +93,32 @@ function parseMarqueeAnnouncements(html: string): GovernmentExam[] {
   return exams;
 }
 
-async function fetchLiveOjasExams(): Promise<GovernmentExam[]> {
+async function fetchLiveOjasExams(): Promise<{ exams: GovernmentExam[]; error?: string }> {
   try {
     const res = await fetch(OJAS_PORTAL_URL, {
       headers: {
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9,gu;q=0.8',
       },
       signal: AbortSignal.timeout(8000),
       cache: 'no-store',
     });
 
-    if (!res.ok) return [];
+    if (!res.ok) {
+      return { exams: [], error: `OJAS responded with HTTP ${res.status}` };
+    }
     const html = await res.text();
-    return parseMarqueeAnnouncements(html);
+    const exams = parseMarqueeAnnouncements(html);
+    return {
+      exams,
+      error: exams.length === 0 ? 'No marquee advertisements parsed from OJAS HTML' : undefined,
+    };
   } catch (error) {
-    console.error('Error fetching OJAS portal announcements:', error);
-    return [];
+    const message = error instanceof Error ? error.message : 'Unknown fetch error';
+    console.error('Error fetching OJAS portal announcements:', message);
+    return { exams: [], error: message };
   }
 }
 
@@ -126,6 +135,7 @@ export async function GET(request: NextRequest) {
           officialPortal: OJAS_PORTAL_URL,
           total: serverCache.exams.length,
           cached: true,
+          fallback: false,
           exams: serverCache.exams,
         },
         {
@@ -135,9 +145,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const exams = await fetchLiveOjasExams();
+    const { exams: liveExams, error: liveError } = await fetchLiveOjasExams();
+    const isFallback = liveExams.length === 0;
+    const exams = isFallback ? ojasExamsBaseline : liveExams;
 
-    if (exams.length > 0) {
+    if (!isFallback) {
       serverCache = {
         timestamp: Date.now(),
         exams,
@@ -151,6 +163,8 @@ export async function GET(request: NextRequest) {
         officialPortal: OJAS_PORTAL_URL,
         total: exams.length,
         cached: false,
+        fallback: isFallback,
+        ...(liveError ? { liveError } : {}),
         exams,
       },
       {
@@ -160,18 +174,19 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error('Error serving OJAS exams:', error);
-    const cachedExams = serverCache?.exams ?? [];
+    const exams = serverCache?.exams ?? ojasExamsBaseline;
     return NextResponse.json(
       {
-        success: cachedExams.length > 0,
+        success: true,
         source: 'OJAS',
         officialPortal: OJAS_PORTAL_URL,
-        total: cachedExams.length,
+        total: exams.length,
         cached: Boolean(serverCache),
-        exams: cachedExams,
+        fallback: !serverCache,
+        exams,
       },
       {
-        status: cachedExams.length > 0 ? 200 : 503,
+        status: 200,
         headers: { 'Cache-Control': 'no-store' },
       },
     );
