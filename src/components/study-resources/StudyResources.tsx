@@ -157,6 +157,11 @@ function Catalog() {
       ...current,
       saved: current.saved.includes(id) ? current.saved.filter(saved => saved !== id) : [...current.saved, id],
     }));
+    void fetch("/api/bookmarks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ itemType: "BOOK", itemId: id }),
+    }).catch(() => {});
   }
 
   function actionLabel(item: Resource) {

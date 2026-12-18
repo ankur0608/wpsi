@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CircleAlert, ExternalLink, FileText, FolderOpen, LoaderCircle, RotateCw, Search, SearchX } from "lucide-react";
 import { pyqLanguages, type PublicPyqList } from "@/lib/pyq-types";
+import { BookmarkButton, useResourceBookmarks } from "@/components/bookmarks/BookmarkButton";
 import styles from "./study-resources.module.css";
 
 type RequestState =
@@ -39,6 +40,7 @@ export default function OfficialPapers({ initialExamId }: { initialExamId: strin
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
   const [state, setState] = useState<RequestState | null>(null);
+  const { isBookmarked, toggleBookmark } = useResourceBookmarks();
   const params = new URLSearchParams({ page: String(page), limit: "12" });
   for (const [key, value] of Object.entries(filters)) {
     if (value.trim()) params.set(key, value.trim());
@@ -135,7 +137,14 @@ export default function OfficialPapers({ initialExamId }: { initialExamId: strin
         </p>}
         {current.result.data.length ? <div className={styles.grid}>
           {current.result.data.map(paper => <article className={`${styles.card} ${styles.cardBody}`} key={paper.id}>
-            <div className={styles.examIcon}><FileText size={24} aria-hidden="true" /></div>
+            <div className={styles.between}>
+              <div className={styles.examIcon}><FileText size={24} aria-hidden="true" /></div>
+              <BookmarkButton
+                bookmarked={isBookmarked("PYQ", paper.id)}
+                onToggle={() => toggleBookmark("PYQ", paper.id)}
+                label={paper.title}
+              />
+            </div>
             <h3>{paper.title}</h3>
             <p className={styles.meta}>{examNames.get(paper.examId) ?? paper.examId} · {paper.year} · {paper.language} · PDF</p>
             {paper.description && <p className={styles.description}>{paper.description}</p>}

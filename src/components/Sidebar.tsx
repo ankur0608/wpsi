@@ -318,14 +318,14 @@ export default function Sidebar({ desktopHidden, isOpen, onClose }: SidebarProps
             </Link>
             <Link
               href="/bookmarks"
-              title="Saved MCQs"
+              title="Bookmarks"
               onClick={handleLinkClick}
               className={`sidebar-item ${
                 isActive("/bookmarks") ? "active" : ""
               } hover:bg-dark-50 font-medium flex items-center px-4 py-3 text-sm rounded-xl group transition-all ${linkLayout}`}
             >
               <Bookmark className={`w-5 h-5 shrink-0 ${iconSpacing} group-hover:text-dark-600 transition-colors`} />
-              <span className={hideWhenCollapsed}>Saved MCQs</span>
+              <span className={hideWhenCollapsed}>Bookmarks</span>
             </Link>
             <Link
               href="/dashboard/referrals"

@@ -1,406 +1,1052 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { subjectMeta, defaultMeta } from '@/lib/subjectMeta';
+import {
+  AlertTriangle,
+  Bookmark,
+  BookOpen,
+  CheckSquare,
+  ClipboardList,
+  ExternalLink,
+  FileText,
+  Folder,
+  FolderInput,
+  FolderPlus,
+  Home,
+  Layers,
+  LayoutGrid,
+  LayoutList,
+  Pencil,
+  Play,
+  Plus,
+  RefreshCw,
+  Search,
+  Sparkles,
+  Trash2,
+  Zap,
+} from 'lucide-react';
+import {
+  BookmarkCollection,
+  BookmarkCounts,
+  BookmarkItem,
+  BookmarkItemType,
+  COLLECTION_COLORS,
+  ITEM_TYPE_META,
+} from '@/components/bookmarks/types';
+import {
+  CollectionFormModal,
+  McqReviseModal,
+  MoveToCollectionModal,
+  PracticeRunnerModal,
+  SaveFromLibraryModal,
+} from '@/components/bookmarks/BookmarkModals';
 
-interface BookmarkRow {
-  id: string;
-  mcqId: string;
-  createdAt: string;
-  mcq: {
-    id: string;
-    question: string;
-    optionA: string;
-    optionB: string;
-    optionC: string;
-    optionD: string;
-    correctAnswer: 'A' | 'B' | 'C' | 'D';
-    explanation: string | null;
-    imageUrl?: string | null;
-    difficulty: string;
-    topic: {
-      name: string;
-      subject: {
-        name: string;
-        part: string;
-      };
-    };
-    language?: string;
-    translations?: any[];
-  };
+type CategoryFilter = 'ALL' | BookmarkItemType;
+type CollectionFilter = 'ALL' | 'UNCATEGORIZED' | string;
+type SortOption = 'recent' | 'title' | 'oldest';
+type ViewMode = 'list' | 'grid';
+
+const CATEGORY_TABS: { key: CategoryFilter; label: string }[] = [
+  { key: 'ALL', label: 'All items' },
+  { key: 'MCQ', label: 'MCQs' },
+  { key: 'MOCK_TEST', label: 'Mock tests' },
+  { key: 'BOOK', label: 'Books & PDFs' },
+  { key: 'PYQ', label: 'PYQs' },
+  { key: 'LESSON', label: 'Lessons' },
+  { key: 'NOTE', label: 'Notes' },
+];
+
+function ItemTypeIcon({ type }: { type: BookmarkItemType }) {
+  const meta = ITEM_TYPE_META[type];
+  const Icon =
+    type === 'MCQ'
+      ? Zap
+      : type === 'MOCK_TEST'
+      ? ClipboardList
+      : type === 'BOOK'
+      ? BookOpen
+      : type === 'PYQ'
+      ? FileText
+      : Layers;
+
+  return (
+    <span className={`grid size-11 shrink-0 place-items-center rounded-2xl ${meta.bg} ${meta.text}`}>
+      <Icon className="size-5" aria-hidden="true" />
+    </span>
+  );
 }
 
 export default function BookmarksPage() {
-  const [bookmarks, setBookmarks] = useState<BookmarkRow[]>([]);
+  const [items, setItems] = useState<BookmarkItem[]>([]);
+  const [collections, setCollections] = useState<BookmarkCollection[]>([]);
+  const [counts, setCounts] = useState<BookmarkCounts>({
+    ALL: 0,
+    MCQ: 0,
+    MOCK_TEST: 0,
+    BOOK: 0,
+    PYQ: 0,
+    LESSON: 0,
+    NOTE: 0,
+    uncategorized: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
-  // Track which explanations are revealed
-  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
-  const [mcqLanguages, setMcqLanguages] = useState<Record<string, "English" | "Gujarati">>({});
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
-  // View States
-  const [activeSubject, setActiveSubject] = useState<string | null>(null);
-  
-  // Filter States for the Subject Cards View
-  const [activeFilter, setActiveFilter] = useState<'all' | 'part-a' | 'part-b'>('all');
+  // Filters & view state
+  const [activeCategory, setActiveCategory] = useState<CategoryFilter>('ALL');
+  const [activeCollection, setActiveCollection] = useState<CollectionFilter>('ALL');
+  const [subjectFilter, setSubjectFilter] = useState<string>('ALL');
+  const [sortBy, setSortBy] = useState<SortOption>('recent');
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState<ViewMode>('list');
 
-  const fetchBookmarks = async () => {
-    setLoading(true);
-    setError(null);
+  // Selection state
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  // Modals state
+  const [collectionModalOpen, setCollectionModalOpen] = useState(false);
+  const [editingCollection, setEditingCollection] = useState<BookmarkCollection | null>(null);
+  const [moveModalIds, setMoveModalIds] = useState<string[] | null>(null);
+  const [moveModalCurrentColId, setMoveModalCurrentColId] = useState<string | null>(null);
+  const [reviseItem, setReviseItem] = useState<BookmarkItem | null>(null);
+  const [practiceOpen, setPracticeOpen] = useState(false);
+  const [practiceItems, setPracticeItems] = useState<BookmarkItem[]>([]);
+  const [libraryModalOpen, setLibraryModalOpen] = useState(false);
+
+  useEffect(() => {
     try {
-      const res = await fetch('/api/bookmarks');
-      if (!res.ok) throw new Error('Failed to fetch bookmarks');
-      const json = await res.json();
-      setBookmarks(json.data || []);
-    } catch (err: any) {
-      setError(err.message || 'An error occurred');
-    } finally {
-      setLoading(false);
+      const savedView = localStorage.getItem('mpz-bookmark-view');
+      if (savedView === 'list' || savedView === 'grid') {
+        setViewMode(savedView);
+      }
+    } catch {
+      // ignore storage error
+    }
+  }, []);
+
+  const changeViewMode = (mode: ViewMode) => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem('mpz-bookmark-view', mode);
+    } catch {
+      // ignore storage error
     }
   };
 
-  useEffect(() => {
-    fetchBookmarks();
+  const fetchBookmarks = useCallback(async () => {
+    setError(null);
+    try {
+      const res = await fetch('/api/bookmarks?includeResources=true');
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Failed to load bookmarks');
+      setItems(json.items || []);
+      setCollections(json.collections || []);
+      if (json.counts) setCounts(json.counts);
+    } catch (err: any) {
+      setError(err.message || 'Could not load your saved library');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const removeBookmark = async (mcqId: string) => {
-    setBookmarks((prev) => prev.filter((b) => b.mcqId !== mcqId));
+  useEffect(() => {
+    fetchBookmarks();
+  }, [fetchBookmarks]);
+
+  const subjectOptions = useMemo(() => {
+    const unique = Array.from(
+      new Set(items.map((i) => i.subject).filter((s) => s && s !== 'All subjects'))
+    ).sort((a, b) => a.localeCompare(b));
+    return ['ALL', ...unique];
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = items.filter((item) => {
+      if (activeCategory !== 'ALL' && item.itemType !== activeCategory) return false;
+      if (activeCollection === 'UNCATEGORIZED' && item.collectionId !== null) return false;
+      if (
+        activeCollection !== 'ALL' &&
+        activeCollection !== 'UNCATEGORIZED' &&
+        item.collectionId !== activeCollection
+      ) {
+        return false;
+      }
+      if (subjectFilter !== 'ALL' && item.subject !== subjectFilter) return false;
+      if (q) {
+        const haystack = [
+          item.title,
+          item.subject,
+          item.topic,
+          item.detail,
+          item.provider,
+          item.collection?.name || '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (sortBy === 'title') {
+      return [...list].sort((a, b) => a.title.localeCompare(b.title));
+    }
+    if (sortBy === 'oldest') {
+      return [...list].sort(
+        (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      );
+    }
+    return [...list].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }, [items, activeCategory, activeCollection, subjectFilter, searchQuery, sortBy]);
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const allFilteredSelected =
+    filteredItems.length > 0 && filteredItems.every((i) => selectedIds.includes(i.id));
+
+  const toggleSelectAll = () => {
+    if (allFilteredSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filteredItems.map((i) => i.id));
+    }
+  };
+
+  const handleRemoveSingle = async (item: BookmarkItem) => {
+    setItems((prev) => prev.filter((i) => i.id !== item.id));
+    setSelectedIds((prev) => prev.filter((id) => id !== item.id));
     try {
       const res = await fetch('/api/bookmarks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mcqId }),
+        body: JSON.stringify(
+          item.itemType === 'MCQ'
+            ? { mcqId: item.mcqId }
+            : { itemType: item.itemType, itemId: item.itemId }
+        ),
       });
-      if (!res.ok) throw new Error('Failed to remove bookmark');
-    } catch (err) {
-      console.error(err);
+      if (!res.ok) throw new Error('Failed');
+      fetchBookmarks();
+    } catch {
       fetchBookmarks();
     }
   };
 
-  const toggleReveal = (id: string) => {
-    setRevealed((prev) => ({ ...prev, [id]: !prev[id] }));
+  const handleBulkRemove = async () => {
+    if (selectedIds.length === 0) return;
+    const idsToRemove = [...selectedIds];
+    setItems((prev) => prev.filter((i) => !idsToRemove.includes(i.id)));
+    setSelectedIds([]);
+    setSelectMode(false);
+    try {
+      await fetch('/api/bookmarks', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'remove', bookmarkIds: idsToRemove }),
+      });
+      fetchBookmarks();
+    } catch {
+      fetchBookmarks();
+    }
   };
 
-  // Grouping logic for the Subject Cards View
-  const subjectGroups = useMemo(() => {
-    const groups: Record<string, BookmarkRow[]> = {};
-    bookmarks.forEach(b => {
-      const subjName = b.mcq.topic.subject.name;
-      if (!groups[subjName]) groups[subjName] = [];
-      groups[subjName].push(b);
-    });
-    return groups;
-  }, [bookmarks]);
-
-  const getPartForSubject = (subjName: string) => {
-    const meta = subjectMeta[subjName];
-    if (meta?.part) return meta.part.toLowerCase().replace(' ', '-');
-    const firstMcq = subjectGroups[subjName]?.[0];
-    if (firstMcq?.mcq.topic.subject.part.includes('A')) return 'part-a';
-    if (firstMcq?.mcq.topic.subject.part.includes('B')) return 'part-b';
-    return 'part-b';
+  const handleDeleteCollection = async (col: BookmarkCollection) => {
+    try {
+      const res = await fetch(`/api/bookmarks/collections/${col.id}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        if (activeCollection === col.id) setActiveCollection('ALL');
+        fetchBookmarks();
+      }
+    } catch {
+      // ignore
+    }
   };
 
-  const filteredSubjects = useMemo(() => {
-    const subjects = Object.keys(subjectGroups);
-    return subjects.filter(subj => {
-      const part = getPartForSubject(subj);
-      const matchesPart = activeFilter === 'all' || part === activeFilter;
-      const matchesSearch = !searchQuery || subj.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchesPart && matchesSearch;
-    });
-  }, [subjectGroups, activeFilter, searchQuery]);
+  const startPracticeMcqs = (subset: BookmarkItem[]) => {
+    const mcqs = subset.filter((i) => i.itemType === 'MCQ' && i.mcq);
+    if (mcqs.length === 0) return;
+    setPracticeItems(mcqs);
+    setPracticeOpen(true);
+  };
+
+  const resetFilters = () => {
+    setActiveCategory('ALL');
+    setActiveCollection('ALL');
+    setSubjectFilter('ALL');
+    setSearchQuery('');
+    setSelectedIds([]);
+  };
+
+  const allMcqItems = useMemo(() => items.filter((i) => i.itemType === 'MCQ' && i.mcq), [items]);
+  const filteredMcqItems = useMemo(
+    () => filteredItems.filter((i) => i.itemType === 'MCQ' && i.mcq),
+    [filteredItems]
+  );
 
   if (loading) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center bg-dark-50">
-        <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary-500/20 border-t-primary-500" />
-        <p className="mt-4 text-sm font-bold text-primary-600 uppercase tracking-widest">Loading MCQs...</p>
+      <div className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8 font-sans animate-pulse">
+        <div className="rounded-3xl border border-dark-100 bg-white p-6 sm:p-7 shadow-sm">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-4">
+              <div className="size-12 rounded-2xl bg-dark-100" />
+              <div className="space-y-2">
+                <div className="h-7 w-48 rounded-lg bg-dark-100" />
+                <div className="h-4 w-72 max-w-full rounded-md bg-dark-100" />
+              </div>
+            </div>
+            <div className="flex gap-2.5">
+              <div className="h-10 w-32 rounded-xl bg-dark-100" />
+              <div className="h-10 w-36 rounded-xl bg-dark-100" />
+            </div>
+          </div>
+        </div>
+
+        <div className="h-24 rounded-2xl bg-primary-100/60" />
+
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-6">
+          <div className="hidden lg:block rounded-3xl border border-dark-100 bg-white p-4 space-y-3">
+            <div className="h-5 w-28 rounded bg-dark-100" />
+            <div className="h-10 rounded-xl bg-dark-100" />
+            <div className="h-10 rounded-xl bg-dark-100" />
+            <div className="h-10 rounded-xl bg-dark-100" />
+          </div>
+          <div className="rounded-3xl border border-dark-100 bg-white p-5 space-y-4">
+            <div className="flex gap-2">
+              <div className="h-9 w-24 rounded-xl bg-dark-100" />
+              <div className="h-9 w-20 rounded-xl bg-dark-100" />
+              <div className="h-9 w-24 rounded-xl bg-dark-100" />
+            </div>
+            <div className="space-y-3 pt-2">
+              {[1, 2, 3, 4].map((n) => (
+                <div key={n} className="flex items-center gap-3.5 rounded-2xl border border-dark-100 p-4">
+                  <div className="size-11 rounded-2xl bg-dark-100 shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 w-3/4 rounded bg-dark-100" />
+                    <div className="h-3 w-1/2 rounded bg-dark-100" />
+                  </div>
+                  <div className="h-9 w-20 rounded-xl bg-dark-100 shrink-0" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center bg-dark-50">
-        <div className="text-4xl mb-2">⚠️</div>
-        <p className="text-sm font-bold text-rose-500 uppercase tracking-widest">Failed to load</p>
-        <button onClick={fetchBookmarks} className="mt-4 rounded-xl bg-primary-600 px-6 py-2.5 text-sm font-bold text-white shadow-lg">
-          Retry
-        </button>
+      <div className="mx-auto flex min-h-[70vh] max-w-2xl items-center justify-center p-4 sm:p-8 font-sans">
+        <div className="w-full overflow-hidden rounded-3xl border border-dark-100 bg-white shadow-sm">
+          <div className="relative border-b border-dark-100 bg-gradient-to-br from-primary-50/70 via-white to-rose-50/60 px-6 py-8 text-center">
+            <div className="mx-auto mb-4 grid size-16 place-items-center rounded-2xl border border-rose-100 bg-white text-rose-500 shadow-sm">
+              <AlertTriangle className="size-8" aria-hidden="true" />
+            </div>
+            <h1 className="font-display text-2xl font-extrabold tracking-tight text-dark-900">
+              Unable to load your Saved Library
+            </h1>
+            <p className="mx-auto mt-2 max-w-md text-sm text-dark-500 leading-relaxed">
+              We ran into a temporary issue while fetching your bookmarks and collections. Your saved items are safe—try refreshing below.
+            </p>
+            <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-rose-200/70 bg-rose-50/70 px-3.5 py-1.5 text-xs font-semibold text-rose-700">
+              <span className="size-1.5 rounded-full bg-rose-500" />
+              {error}
+            </div>
+          </div>
+
+          <div className="p-6 sm:p-7 text-center space-y-6">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoading(true);
+                  fetchBookmarks();
+                }}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 px-6 py-3 text-sm font-bold text-white shadow-sm shadow-primary-500/20 hover:bg-primary-700 transition-colors"
+              >
+                <RefreshCw className="size-4" />
+                Try again
+              </button>
+              <Link
+                href="/dashboard"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-dark-200 bg-white px-6 py-3 text-sm font-bold text-dark-700 hover:bg-dark-50 transition-colors"
+              >
+                <Home className="size-4 text-dark-500" />
+                Back to Dashboard
+              </Link>
+            </div>
+
+            <div className="border-t border-dark-100 pt-5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-dark-400 mb-3">
+                Or continue studying
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Link
+                  href="/practice"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-dark-100 bg-dark-50/80 px-3.5 py-2 text-xs font-bold text-dark-700 hover:border-primary-200 hover:bg-primary-50/60 hover:text-primary-700 transition-colors"
+                >
+                  <Zap className="size-3.5 text-primary-600" />
+                  MCQ Practice
+                </Link>
+                <Link
+                  href="/test"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-dark-100 bg-dark-50/80 px-3.5 py-2 text-xs font-bold text-dark-700 hover:border-primary-200 hover:bg-primary-50/60 hover:text-primary-700 transition-colors"
+                >
+                  <ClipboardList className="size-3.5 text-violet-600" />
+                  Mock Tests
+                </Link>
+                <Link
+                  href="/dashboard/books"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-dark-100 bg-dark-50/80 px-3.5 py-2 text-xs font-bold text-dark-700 hover:border-primary-200 hover:bg-primary-50/60 hover:text-primary-700 transition-colors"
+                >
+                  <BookOpen className="size-3.5 text-amber-600" />
+                  Books &amp; PDFs
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
 
-  // ==== DETAILED VIEW (QUESTIONS LIST) ====
-  if (activeSubject) {
-    const activeBookmarks = subjectGroups[activeSubject] || [];
-    const meta = subjectMeta[activeSubject] || defaultMeta;
-
-    return (
-      <div className="flex-1 overflow-y-auto bg-dark-50 relative p-5 lg:p-8">
-        <div className="max-w-5xl mx-auto w-full">
-          <button 
-            onClick={() => setActiveSubject(null)}
-            className="mb-6 flex items-center gap-2 text-sm font-bold text-dark-500 hover:text-dark-900 transition-colors"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-            Back to Subjects
-          </button>
-
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-            <div className="bg-white border border-dark-100 rounded-3xl p-7 flex items-center gap-5 shadow-sm relative overflow-hidden flex-1">
-               <div className="absolute -right-10 -top-10 w-48 h-48 bg-primary-500/5 rounded-full blur-3xl pointer-events-none"></div>
-               <div className={`w-14 h-14 rounded-2xl flex items-center justify-center bg-gradient-to-br ${meta.gradient} shadow-lg shrink-0 z-10`}>
-                  {meta.icon}
-               </div>
-               <div className="z-10">
-                  <h2 className="font-display text-2xl font-black text-dark-900">{activeSubject}</h2>
-                  <p className="text-dark-500 text-sm font-medium">{activeBookmarks.length} saved questions</p>
-               </div>
+  return (
+    <div className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8 font-sans">
+      {/* ─── Header Card ───────────────────────────────────────────────────── */}
+      <section className="rounded-3xl border border-dark-100 bg-white p-5 sm:p-7 shadow-sm">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-4">
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary-50 text-primary-600 border border-primary-100">
+              <Bookmark className="size-6" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-dark-900">
+                  Saved Library
+                </h1>
+                <span className="rounded-full bg-dark-100 px-3 py-0.5 text-xs font-bold text-dark-700">
+                  {counts.ALL} {counts.ALL === 1 ? 'item' : 'items'}
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-dark-500">
+                Organize your bookmarked MCQs, mock tests, books, PYQs, and lessons into custom collections.
+              </p>
             </div>
           </div>
 
-          <div className="space-y-5">
-            {activeBookmarks.length === 0 ? (
-                <div className="text-center py-10">
-                    <p className="text-dark-500 font-bold">No questions found.</p>
-                </div>
-            ) : activeBookmarks.map((b, idx) => {
-              const isRevealed = revealed[b.id];
-              const tGuj = b.mcq.translations?.find(t => t.language === 'Gujarati');
-              
-              const lang = mcqLanguages[b.id] || "English";
-              const setLang = (l: "English" | "Gujarati") => setMcqLanguages(prev => ({ ...prev, [b.id]: l }));
-              
-              const useGuj = lang === 'Gujarati' && !!tGuj;
-              
-              const options = [
-                { key: 'A', text: useGuj ? tGuj.optionA : b.mcq.optionA },
-                { key: 'B', text: useGuj ? tGuj.optionB : b.mcq.optionB },
-                { key: 'C', text: useGuj ? tGuj.optionC : b.mcq.optionC },
-                { key: 'D', text: useGuj ? tGuj.optionD : b.mcq.optionD },
-              ];
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setLibraryModalOpen(true)}
+              className="inline-flex items-center gap-2 rounded-xl bg-primary-50 border border-primary-200 px-4 py-2.5 text-xs sm:text-sm font-bold text-primary-700 hover:bg-primary-100 transition-colors"
+            >
+              <Plus className="size-4" />
+              Save resource
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingCollection(null);
+                setCollectionModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-xl border border-dark-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-dark-700 hover:bg-dark-50 transition-colors"
+            >
+              <FolderPlus className="size-4 text-primary-600" />
+              New collection
+            </button>
+          </div>
+        </div>
+      </section>
 
+      {/* ─── Active Recall Banner ──────────────────────────────────────────── */}
+      {allMcqItems.length > 0 && (
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary-600 via-primary-600 to-primary-700 p-5 sm:p-6 text-white shadow-md shadow-primary-500/15">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-4">
+              <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/15 backdrop-blur-xs">
+                <Sparkles className="size-6 text-white" />
+              </span>
+              <div>
+                <h2 className="font-display text-lg font-bold">
+                  Turn saved questions into mastery
+                </h2>
+                <p className="mt-0.5 text-sm text-primary-100">
+                  {allMcqItems.length} bookmarked {allMcqItems.length === 1 ? 'MCQ' : 'MCQs'} ready for active recall revision.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => startPracticeMcqs(allMcqItems)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-primary-700 shadow-sm hover:bg-primary-50 transition-colors shrink-0"
+            >
+              <Play className="size-4 fill-current" />
+              Practice all {allMcqItems.length} MCQs
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* ─── Mobile Collections Strip ──────────────────────────────────────── */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setActiveCollection('ALL')}
+          className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold border transition-colors ${
+            activeCollection === 'ALL'
+              ? 'bg-primary-600 text-white border-primary-600'
+              : 'bg-white text-dark-600 border-dark-200'
+          }`}
+        >
+          All ({counts.ALL})
+        </button>
+        {collections.map((col) => (
+          <button
+            key={col.id}
+            type="button"
+            onClick={() => setActiveCollection(col.id)}
+            className={`inline-flex items-center gap-1.5 shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold border transition-colors ${
+              activeCollection === col.id
+                ? 'bg-primary-600 text-white border-primary-600'
+                : 'bg-white text-dark-600 border-dark-200'
+            }`}
+          >
+            <span
+              className={`size-2 rounded-full ${
+                activeCollection === col.id
+                  ? 'bg-white'
+                  : COLLECTION_COLORS[col.color]?.dot || 'bg-primary-500'
+              }`}
+            />
+            {col.name} ({col.count})
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => setActiveCollection('UNCATEGORIZED')}
+          className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold border transition-colors ${
+            activeCollection === 'UNCATEGORIZED'
+              ? 'bg-primary-600 text-white border-primary-600'
+              : 'bg-white text-dark-600 border-dark-200'
+          }`}
+        >
+          Uncategorized ({counts.uncategorized})
+        </button>
+      </div>
+
+      {/* ─── Main 2-Column Workspace ───────────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-6 items-start">
+        {/* Left Collections Rail (Desktop) */}
+        <aside className="hidden lg:block rounded-3xl border border-dark-100 bg-white p-4 shadow-sm sticky top-24">
+          <div className="flex items-center justify-between px-2 pb-3 border-b border-dark-100">
+            <h2 className="font-display text-sm font-bold uppercase tracking-wider text-dark-500">
+              Collections
+            </h2>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingCollection(null);
+                setCollectionModalOpen(true);
+              }}
+              className="rounded-lg p-1.5 text-dark-500 hover:bg-primary-50 hover:text-primary-600 transition-colors"
+              title="New collection"
+              aria-label="New collection"
+            >
+              <Plus className="size-4" />
+            </button>
+          </div>
+
+          <div className="mt-3 space-y-1">
+            <button
+              type="button"
+              onClick={() => setActiveCollection('ALL')}
+              className={`w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
+                activeCollection === 'ALL'
+                  ? 'bg-primary-50 text-primary-700'
+                  : 'text-dark-600 hover:bg-dark-50'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <Bookmark className="size-4" />
+                All bookmarks
+              </span>
+              <span className="text-xs font-bold opacity-75">{counts.ALL}</span>
+            </button>
+
+            {collections.map((col) => {
+              const dot = COLLECTION_COLORS[col.color]?.dot || COLLECTION_COLORS.blue.dot;
+              const isActive = activeCollection === col.id;
               return (
-                <div key={b.id} className="bg-white rounded-2xl border border-dark-100 p-6 sm:p-8 shadow-sm">
-                  <div className="flex items-center justify-between mb-5">
-                    <div className="flex items-center gap-3">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-primary-600 bg-primary-50 px-3 py-1.5 rounded-lg border border-primary-100">
-                        Question {idx + 1}
-                      </span>
-                      {tGuj && (
-                        <div className="flex bg-dark-50 border border-dark-200 p-1 rounded-lg shadow-sm">
-                          <button 
-                            onClick={() => setLang('English')} 
-                            className={`px-3 py-1 text-[10px] font-bold rounded-md transition-all ${lang === 'English' ? 'bg-white shadow-sm text-primary-700' : 'text-dark-500 hover:text-dark-700'}`}
-                          >
-                            EN
-                          </button>
-                          <button 
-                            onClick={() => setLang('Gujarati')} 
-                            className={`px-3 py-1 text-[10px] font-bold rounded-md transition-all ${lang === 'Gujarati' ? 'bg-white shadow-sm text-primary-700' : 'text-dark-500 hover:text-dark-700'}`}
-                          >
-                            GU
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                    <button 
-                      onClick={() => removeBookmark(b.mcqId)}
-                      className="w-8 h-8 flex items-center justify-center rounded-full bg-rose-50 text-rose-500 hover:bg-rose-500 hover:text-white transition-colors"
+                <div
+                  key={col.id}
+                  className={`group flex items-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
+                    isActive
+                      ? 'bg-primary-50 text-primary-700'
+                      : 'text-dark-600 hover:bg-dark-50'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setActiveCollection(col.id)}
+                    className="flex flex-1 items-center gap-2.5 min-w-0 text-left"
+                  >
+                    <span className={`size-2.5 rounded-full shrink-0 ${dot}`} />
+                    <span className="truncate">{col.name}</span>
+                  </button>
+                  <span className="text-xs font-bold opacity-75 mr-1">{col.count}</span>
+                  <div className="hidden group-hover:flex items-center gap-0.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingCollection(col);
+                        setCollectionModalOpen(true);
+                      }}
+                      className="rounded-md p-1 text-dark-400 hover:bg-white hover:text-primary-600"
+                      title="Rename collection"
+                      aria-label={`Rename ${col.name}`}
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                      <Pencil className="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCollection(col)}
+                      className="rounded-md p-1 text-dark-400 hover:bg-white hover:text-rose-600"
+                      title="Delete collection"
+                      aria-label={`Delete ${col.name}`}
+                    >
+                      <Trash2 className="size-3.5" />
                     </button>
                   </div>
-
-                  <div className="text-base sm:text-lg font-bold text-dark-900 mb-6 leading-relaxed">
-                    <div>{useGuj ? tGuj.question : b.mcq.question}</div>
-                    {b.mcq.imageUrl && (
-                      <div className="mt-4 mb-2">
-                        <img 
-                          src={b.mcq.imageUrl} 
-                          alt="Question Image" 
-                          className="max-w-full rounded-lg max-h-32 object-contain border border-dark-100 cursor-pointer hover:opacity-90 shadow-sm transition-opacity" 
-                          onClick={() => setSelectedImage(b.mcq.imageUrl || null)}
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="grid sm:grid-cols-2 gap-4 mb-6">
-                    {options.map((opt) => {
-                      const isCorrect = opt.key === b.mcq.correctAnswer;
-                      let bgClass = "bg-dark-50 border-dark-200 text-dark-700";
-                      
-                      if (isRevealed && isCorrect) {
-                        bgClass = "bg-emerald-50 border-emerald-500 text-emerald-700 font-bold shadow-[0_0_15px_rgba(16,185,129,0.1)]";
-                      }
-
-                      return (
-                        <div key={opt.key} className={`flex flex-col p-4 rounded-xl border transition-colors ${bgClass}`}>
-                          <div className="flex items-center w-full">
-                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold mr-3 shrink-0 ${isRevealed && isCorrect ? 'bg-emerald-500 text-white' : 'bg-white border border-dark-200 text-dark-500'}`}>
-                              {opt.key}
-                            </div>
-                            <span className="text-sm">{opt.text}</span>
-                            {isRevealed && isCorrect && (
-                              <svg className="w-5 h-5 text-emerald-500 ml-auto shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"/></svg>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex items-center justify-between border-t border-dark-100 pt-6">
-                    <button 
-                      onClick={() => toggleReveal(b.id)}
-                      className="px-5 py-2.5 rounded-xl text-sm font-bold bg-dark-50 hover:bg-dark-100 text-dark-700 transition-colors flex items-center gap-2"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                      {isRevealed ? 'Hide Answer' : 'Show Answer & Explanation'}
-                    </button>
-                  </div>
-
-                  {isRevealed && (b.mcq.explanation || (useGuj && tGuj.explanation)) && (
-                    <div className="mt-5 p-5 bg-primary-50 border border-primary-100 rounded-xl">
-                      <div className="text-[10px] font-black uppercase tracking-widest text-primary-600 mb-2">Explanation</div>
-                      <div className="text-sm text-dark-700 leading-relaxed" dangerouslySetInnerHTML={{ __html: (useGuj && tGuj.explanation) ? tGuj.explanation : (b.mcq.explanation || '') }} />
-                    </div>
-                  )}
                 </div>
               );
             })}
-          </div>
-        </div>
 
-        {/* Image Modal */}
-        {selectedImage && (
-          <div className="fixed inset-0 z-[99999] bg-black/80 flex items-center justify-center p-4 md:p-8 backdrop-blur-sm" onClick={() => setSelectedImage(null)}>
-            <div className="relative max-w-5xl w-full h-full flex flex-col items-center justify-center pointer-events-none">
-              <button 
-                className="absolute top-4 right-4 text-white bg-black/50 hover:bg-black/70 rounded-full w-10 h-10 flex items-center justify-center backdrop-blur-md transition-colors pointer-events-auto"
-                onClick={(e) => { e.stopPropagation(); setSelectedImage(null); }}
+            <button
+              type="button"
+              onClick={() => setActiveCollection('UNCATEGORIZED')}
+              className={`w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
+                activeCollection === 'UNCATEGORIZED'
+                  ? 'bg-primary-50 text-primary-700'
+                  : 'text-dark-600 hover:bg-dark-50'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <Folder className="size-4" />
+                Uncategorized
+              </span>
+              <span className="text-xs font-bold opacity-75">{counts.uncategorized}</span>
+            </button>
+          </div>
+
+          <div className="mt-4 rounded-2xl bg-dark-50 p-3.5 text-xs text-dark-500 leading-relaxed">
+            Group bookmarks by exam, weak subject, or last-minute revision priority.
+          </div>
+        </aside>
+
+        {/* Main Panel */}
+        <section className="rounded-3xl border border-dark-100 bg-white shadow-sm overflow-hidden min-w-0">
+          {/* Category Pills */}
+          <div className="flex items-center gap-2 overflow-x-auto border-b border-dark-100 px-4 py-3.5">
+            {CATEGORY_TABS.map((tab) => {
+              const count = counts[tab.key];
+              const active = activeCategory === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => {
+                    setActiveCategory(tab.key);
+                    setSelectedIds([]);
+                  }}
+                  className={`inline-flex items-center gap-1.5 shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
+                    active
+                      ? 'bg-primary-600 text-white shadow-xs'
+                      : 'bg-dark-50 text-dark-600 hover:bg-dark-100'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 text-[10px] ${
+                      active ? 'bg-white/20 text-white' : 'bg-white text-dark-500'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Search, Subject, Sort & View Controls */}
+          <div className="flex flex-wrap items-center gap-2.5 border-b border-dark-100 px-4 py-3">
+            <div className="flex flex-1 min-w-[200px] items-center gap-2 rounded-xl border border-dark-200 bg-dark-50/50 px-3 py-2 focus-within:border-primary-500 focus-within:bg-white">
+              <Search className="size-4 text-dark-400 shrink-0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setSelectedIds([]);
+                }}
+                placeholder="Search saved questions, topics, resources..."
+                className="w-full bg-transparent text-xs sm:text-sm text-dark-800 focus:outline-none"
+              />
+            </div>
+
+            <select
+              value={subjectFilter}
+              onChange={(e) => {
+                setSubjectFilter(e.target.value);
+                setSelectedIds([]);
+              }}
+              aria-label="Filter by subject"
+              className="rounded-xl border border-dark-200 bg-white px-3 py-2 text-xs font-semibold text-dark-700 focus:border-primary-500 focus:outline-none"
+            >
+              {subjectOptions.map((s) => (
+                <option key={s} value={s}>
+                  {s === 'ALL' ? 'All subjects' : s}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              aria-label="Sort bookmarks"
+              className="rounded-xl border border-dark-200 bg-white px-3 py-2 text-xs font-semibold text-dark-700 focus:border-primary-500 focus:outline-none"
+            >
+              <option value="recent">Recently saved</option>
+              <option value="title">Title A–Z</option>
+              <option value="oldest">Oldest first</option>
+            </select>
+          </div>
+
+          {/* Bulk & View Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-dark-100 bg-dark-50/50 px-4 py-2.5">
+            <div className="flex items-center gap-3 flex-wrap">
+              <span className="text-xs font-semibold text-dark-500">
+                <strong className="text-dark-900">{filteredItems.length}</strong>{' '}
+                {filteredItems.length === 1 ? 'item' : 'items'}
+              </span>
+
+              {filteredMcqItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => startPracticeMcqs(filteredMcqItems)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary-50 border border-primary-200 px-2.5 py-1 text-xs font-bold text-primary-700 hover:bg-primary-100"
+                >
+                  <Zap className="size-3.5" />
+                  Practice {filteredMcqItems.length}
+                </button>
+              )}
+
+              {selectMode && (
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-dark-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={allFilteredSelected}
+                    onChange={toggleSelectAll}
+                    className="size-4 rounded border-dark-300 text-primary-600 focus:ring-primary-500"
+                  />
+                  Select all
+                </label>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {selectMode && selectedIds.length > 0 && (
+                <>
+                  <span className="text-xs font-bold text-primary-700">
+                    {selectedIds.length} selected
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoveModalCurrentColId(null);
+                      setMoveModalIds(selectedIds);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-dark-200 bg-white px-3 py-1.5 text-xs font-bold text-dark-700 hover:bg-dark-50"
+                  >
+                    <FolderInput className="size-3.5" />
+                    Move
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleBulkRemove}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-100"
+                  >
+                    <Trash2 className="size-3.5" />
+                    Remove
+                  </button>
+                </>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectMode((v) => !v);
+                  setSelectedIds([]);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+                  selectMode
+                    ? 'border-primary-500 bg-primary-50 text-primary-700'
+                    : 'border-dark-200 bg-white text-dark-700 hover:bg-dark-50'
+                }`}
               >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                <CheckSquare className="size-3.5" />
+                {selectMode ? 'Done' : 'Select'}
               </button>
-              <img src={selectedImage} alt="Expanded Question Image" className="max-w-full max-h-full object-contain rounded-xl shadow-2xl pointer-events-auto" onClick={(e) => e.stopPropagation()} />
+
+              <div className="inline-flex rounded-xl border border-dark-200 bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => changeViewMode('list')}
+                  aria-label="List view"
+                  className={`rounded-lg p-1.5 transition-colors ${
+                    viewMode === 'list'
+                      ? 'bg-primary-50 text-primary-600'
+                      : 'text-dark-400 hover:text-dark-700'
+                  }`}
+                >
+                  <LayoutList className="size-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => changeViewMode('grid')}
+                  aria-label="Grid view"
+                  className={`rounded-lg p-1.5 transition-colors ${
+                    viewMode === 'grid'
+                      ? 'bg-primary-50 text-primary-600'
+                      : 'text-dark-400 hover:text-dark-700'
+                  }`}
+                >
+                  <LayoutGrid className="size-4" />
+                </button>
+              </div>
             </div>
           </div>
-        )}
-      </div>
-    );
-  }
 
-  // ==== MAIN VIEW (SUBJECT CARDS) ====
-  return (
-    <div className="flex-1 p-5 lg:p-8 max-w-5xl mx-auto w-full">
-      {/* Hero Banner */}
-      <div className="bg-white border border-dark-100 rounded-3xl p-7 mb-7 relative overflow-hidden shadow-sm">
-          <div className="absolute -right-10 -top-10 w-48 h-48 bg-primary-500/5 rounded-full blur-3xl pointer-events-none"></div>
-          <div className="absolute -left-6 -bottom-6 w-32 h-32 bg-amber-500/5 rounded-full blur-2xl pointer-events-none"></div>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 relative z-10">
-              <div>
-                  <div className="flex items-center gap-2 mb-2">
-                      <div className="w-9 h-9 bg-primary-100 rounded-xl flex items-center justify-center">
-                          <svg className="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+          {/* Items List or Grid */}
+          {filteredItems.length === 0 ? (
+            <div className="p-12 text-center">
+              <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-primary-50 text-primary-600">
+                <Bookmark className="size-7" />
+              </div>
+              <h3 className="mt-4 font-display text-lg font-bold text-dark-900">
+                {items.length === 0 ? 'Your saved library is empty' : 'No matching bookmarks'}
+              </h3>
+              <p className="mt-1 text-sm text-dark-500 max-w-md mx-auto">
+                {items.length === 0
+                  ? 'Bookmark MCQs during practice or save mock tests, books, PYQs, and lessons to revise them here.'
+                  : 'Try switching categories, clearing your search, or selecting a different collection.'}
+              </p>
+              <div className="mt-5 flex items-center justify-center gap-3 flex-wrap">
+                {items.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="rounded-xl bg-primary-50 border border-primary-200 px-4 py-2 text-xs font-bold text-primary-700 hover:bg-primary-100"
+                  >
+                    Clear filters
+                  </button>
+                ) : (
+                  <>
+                    <Link
+                      href="/practice"
+                      className="rounded-xl bg-primary-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-primary-700"
+                    >
+                      Practice MCQs
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setLibraryModalOpen(true)}
+                      className="rounded-xl border border-dark-200 bg-white px-4 py-2.5 text-xs font-bold text-dark-700 hover:bg-dark-50"
+                    >
+                      Browse study materials
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div
+              className={
+                viewMode === 'grid'
+                  ? 'grid grid-cols-1 md:grid-cols-2 gap-3.5 p-4'
+                  : 'divide-y divide-dark-100'
+              }
+            >
+              {filteredItems.map((item) => {
+                const meta = ITEM_TYPE_META[item.itemType];
+                const isSelected = selectedIds.includes(item.id);
+                const colBadge = item.collection
+                  ? COLLECTION_COLORS[item.collection.color]?.badge || COLLECTION_COLORS.blue.badge
+                  : null;
+
+                return (
+                  <article
+                    key={item.id}
+                    className={
+                      viewMode === 'grid'
+                        ? `flex flex-col justify-between gap-4 rounded-2xl border p-4 transition-colors ${
+                            isSelected
+                              ? 'border-primary-500 bg-primary-50/30'
+                              : 'border-dark-100 bg-white hover:border-primary-200'
+                          }`
+                        : `flex flex-col sm:flex-row sm:items-center gap-3.5 p-4 sm:px-5 transition-colors ${
+                            isSelected ? 'bg-primary-50/30' : 'hover:bg-dark-50/50'
+                          }`
+                    }
+                  >
+                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                      {selectMode && (
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelect(item.id)}
+                          aria-label={`Select ${item.title}`}
+                          className="mt-1 size-4 shrink-0 rounded border-dark-300 text-primary-600 focus:ring-primary-500"
+                        />
+                      )}
+
+                      <ItemTypeIcon type={item.itemType} />
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${meta.pill}`}>
+                            {meta.label}
+                          </span>
+                          <span className="text-xs font-semibold text-dark-500">
+                            {item.subject}
+                          </span>
+                          {item.collection && colBadge && (
+                            <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${colBadge}`}>
+                              <Folder className="size-3" />
+                              {item.collection.name}
+                            </span>
+                          )}
+                        </div>
+
+                        <h3 className="mt-1.5 font-display text-sm sm:text-[15px] font-bold text-dark-900 leading-snug line-clamp-2">
+                          {item.title}
+                        </h3>
+
+                        <p className="mt-1 text-xs text-dark-500 truncate">
+                          {item.detail}
+                        </p>
                       </div>
-                      <h2 className="font-display text-2xl font-black text-dark-900">Saved For Review</h2>
-                  </div>
-                  <p className="text-dark-500 text-sm max-w-md leading-relaxed">Your personalized collection of challenging questions. Click any subject card to review its saved MCQs.</p>
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                  <div className="bg-primary-50 border border-primary-100 rounded-2xl px-5 py-4 text-center shadow-sm">
-                      <span className="block text-3xl font-display font-black text-primary-600">{bookmarks.length}</span>
-                      <span className="text-[10px] uppercase tracking-widest font-bold text-primary-500">Total Saved</span>
-                  </div>
-              </div>
-          </div>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-1.5 shrink-0">
+                      {item.itemType === 'MCQ' ? (
+                        <button
+                          type="button"
+                          onClick={() => setReviseItem(item)}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-primary-50 border border-primary-200 px-3.5 py-2 text-xs font-bold text-primary-700 hover:bg-primary-100 transition-colors"
+                        >
+                          <Play className="size-3.5" />
+                          Revise
+                        </button>
+                      ) : item.externalUrl ? (
+                        <a
+                          href={item.externalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-primary-50 border border-primary-200 px-3.5 py-2 text-xs font-bold text-primary-700 hover:bg-primary-100 transition-colors"
+                        >
+                          Open
+                          <ExternalLink className="size-3.5" />
+                        </a>
+                      ) : (
+                        <Link
+                          href={item.href || '/dashboard'}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-primary-50 border border-primary-200 px-3.5 py-2 text-xs font-bold text-primary-700 hover:bg-primary-100 transition-colors"
+                        >
+                          Open
+                        </Link>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMoveModalCurrentColId(item.collectionId);
+                          setMoveModalIds([item.id]);
+                        }}
+                        className="rounded-xl p-2 text-dark-400 hover:bg-dark-100 hover:text-dark-700 transition-colors"
+                        title="Move to collection"
+                        aria-label={`Move ${item.title} to collection`}
+                      >
+                        <FolderInput className="size-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveSingle(item)}
+                        className="rounded-xl p-2 text-dark-400 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                        title="Remove bookmark"
+                        aria-label={`Remove bookmark: ${item.title}`}
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </div>
 
-      {/* Filter Bar + Search */}
-      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between mb-6">
-          <div className="flex flex-wrap gap-2">
-              <button 
-                onClick={() => setActiveFilter('all')} 
-                className={`px-4 py-2 text-xs font-bold rounded-xl border transition-all ${activeFilter === 'all' ? 'bg-primary-600 text-white border-primary-600 shadow-[0_2px_8px_rgba(0,127,255,0.25)]' : 'bg-white border-dark-200 text-dark-600 hover:text-dark-900'}`}
-              >
-                Show All
-              </button>
-              <button 
-                onClick={() => setActiveFilter('part-a')} 
-                className={`px-4 py-2 text-xs font-bold rounded-xl border transition-all ${activeFilter === 'part-a' ? 'bg-primary-600 text-white border-primary-600 shadow-[0_2px_8px_rgba(0,127,255,0.25)]' : 'bg-white border-dark-200 text-dark-600 hover:text-dark-900'}`}
-              >
-                Part A
-              </button>
-              <button 
-                onClick={() => setActiveFilter('part-b')} 
-                className={`px-4 py-2 text-xs font-bold rounded-xl border transition-all ${activeFilter === 'part-b' ? 'bg-primary-600 text-white border-primary-600 shadow-[0_2px_8px_rgba(0,127,255,0.25)]' : 'bg-white border-dark-200 text-dark-600 hover:text-dark-900'}`}
-              >
-                Part B
-              </button>
-          </div>
-          <div className="relative w-full sm:w-60">
-              <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/></svg>
-              <input 
-                type="text" 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search subjects..." 
-                className="w-full pl-9 pr-4 py-2.5 text-xs font-semibold rounded-xl border border-dark-200 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent bg-white shadow-sm placeholder-dark-400"
-              />
-          </div>
-      </div>
+      {/* ─── Modals ────────────────────────────────────────────────────────── */}
+      <CollectionFormModal
+        open={collectionModalOpen}
+        editingCollection={editingCollection}
+        onClose={() => setCollectionModalOpen(false)}
+        onSaved={fetchBookmarks}
+      />
 
-      {/* Subject Cards Grid */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-4">
-        {filteredSubjects.length === 0 ? (
-           <div className="sm:col-span-2 lg:col-span-3 py-14 text-center">
-               <div className="w-14 h-14 bg-dark-100 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">🔍</div>
-               <p className="font-bold text-dark-700">No subjects found</p>
-               <p className="text-sm text-dark-400 mt-1">Try a different search term or filter</p>
-           </div>
-        ) : filteredSubjects.map((subj) => {
-            const count = subjectGroups[subj].length;
-            const meta = subjectMeta[subj] || defaultMeta;
-            const partId = getPartForSubject(subj);
-            const isPartA = partId === 'part-a';
-            
-            // Reconstruct the styling closely matching the HTML template but using gradient backgrounds from meta.
-            return (
-              <div 
-                key={subj}
-                onClick={() => setActiveSubject(subj)}
-                className="bg-white border border-dark-100 rounded-2xl p-6 flex flex-col cursor-pointer group hover:-translate-y-1 hover:shadow-[0_12px_28px_-6px_rgba(0,0,0,0.10)] transition-all duration-250"
-              >
-                  <div className="flex items-start justify-between mb-5">
-                      <div className={`w-12 h-12 bg-gradient-to-br ${meta.gradient} rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform shadow-md`}>
-                          {meta.icon}
-                      </div>
-                      <span className={`text-[10px] font-bold px-2.5 py-1 rounded-lg uppercase tracking-wider border ${
-                        isPartA ? 'bg-amber-50 text-amber-700 border-amber-100' : 'bg-rose-50 text-rose-600 border-rose-100'
-                      }`}>
-                        {isPartA ? 'Part A' : 'Part B'}
-                      </span>
-                  </div>
-                  <h4 className="font-bold text-dark-900 text-base mb-1 group-hover:text-primary-700 transition-colors">{subj}</h4>
-                  <p className="text-sm text-dark-400 font-medium mb-4">{count} questions saved</p>
-                  <div className="mt-auto flex justify-end">
-                      <span className="text-xs font-bold text-primary-600 flex items-center gap-1 group-hover:gap-2 transition-all">
-                        Open 
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                      </span>
-                  </div>
-              </div>
-            );
-        })}
-      </div>
+      <MoveToCollectionModal
+        open={Boolean(moveModalIds && moveModalIds.length > 0)}
+        bookmarkIds={moveModalIds || []}
+        collections={collections}
+        currentCollectionId={moveModalCurrentColId}
+        onClose={() => setMoveModalIds(null)}
+        onMoved={() => {
+          setSelectMode(false);
+          setSelectedIds([]);
+          fetchBookmarks();
+        }}
+      />
+
+      <McqReviseModal
+        item={reviseItem}
+        onClose={() => setReviseItem(null)}
+        onRemoveBookmark={handleRemoveSingle}
+      />
+
+      <PracticeRunnerModal
+        open={practiceOpen}
+        items={practiceItems}
+        onClose={() => setPracticeOpen(false)}
+      />
+
+      <SaveFromLibraryModal
+        open={libraryModalOpen}
+        onClose={() => setLibraryModalOpen(false)}
+        onChanged={fetchBookmarks}
+      />
     </div>
   );
 }

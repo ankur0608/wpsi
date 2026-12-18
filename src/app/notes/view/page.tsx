@@ -6,6 +6,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import PDFViewer from "@/components/PDFViewer";
 import pricingData from '@/data/pricing.json';
+import { BookmarkButton, useResourceBookmarks } from "@/components/bookmarks/BookmarkButton";
 
 interface Note {
   id: string;
@@ -35,6 +36,7 @@ function NotesViewContent() {
   const [isTwoPage, setIsTwoPage] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [viewMode, setViewMode] = useState<"A4" | "PPT">("A4");
+  const { isBookmarked, toggleBookmark } = useResourceBookmarks();
 
   // Close sidebar on mobile by default
   useEffect(() => {
@@ -522,6 +524,14 @@ function NotesViewContent() {
                
                {/* Right */}
                <div className="flex-1 flex justify-end gap-1 sm:gap-2">
+                 {selectedNote && (
+                   <BookmarkButton
+                     bookmarked={isBookmarked("NOTE", selectedNote.id)}
+                     onToggle={() => toggleBookmark("NOTE", selectedNote.id)}
+                     label={selectedNote.title}
+                     variant="pill"
+                   />
+                 )}
                  <button 
                    onClick={() => setIsTwoPage(!isTwoPage)}
                    className={`hidden sm:flex w-8 h-8 items-center justify-center rounded-lg transition-colors ${isTwoPage ? 'bg-primary-50 text-primary-600' : 'text-dark-500 hover:bg-dark-50'}`}

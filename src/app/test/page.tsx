@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useUser } from '@/context/UserContext';
+import { BookmarkButton, useResourceBookmarks } from '@/components/bookmarks/BookmarkButton';
 
 export default function Test() {
   const { user } = useUser();
@@ -13,6 +14,7 @@ export default function Test() {
   const [testType, setTestType] = useState('all');
   const [examFilter, setExamFilter] = useState('all');
   const [exams, setExams] = useState<any[]>([]);
+  const { isBookmarked, toggleBookmark } = useResourceBookmarks();
 
   const uniqueTestTypes = Array.from(new Set(mockTests.map(test => test.testType || 'Mix')));
 
@@ -219,10 +221,17 @@ export default function Test() {
                                 </span>
                             )}
                         </div>
-                        <span className="text-xs font-semibold text-dark-500 flex items-center gap-1.5">
-                            <svg className="w-4 h-4 text-dark-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> 
-                            {test.durationMinutes || 60} Mins
-                        </span>
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold text-dark-500 flex items-center gap-1.5">
+                                <svg className="w-4 h-4 text-dark-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> 
+                                {test.durationMinutes || 60} Mins
+                            </span>
+                            <BookmarkButton
+                                bookmarked={isBookmarked('MOCK_TEST', test.id)}
+                                onToggle={() => toggleBookmark('MOCK_TEST', test.id)}
+                                label={test.title}
+                            />
+                        </div>
                     </div>
                     
                     <div className="flex items-start gap-4 mb-4">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Layers } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireStudyResourceLogin } from "@/lib/study-resource-auth";
+import { StandaloneBookmarkButton } from "@/components/bookmarks/BookmarkButton";
 
 export const metadata: Metadata = { title: "Interactive Lessons" };
 
@@ -34,7 +35,10 @@ export default async function LessonsPage() {
             <li key={lesson.id} className="min-w-0">
               <Link href={`/dashboard/lessons/${lesson.id}`} className="group flex h-full flex-col gap-3 rounded-2xl border border-dark-100 bg-white p-5 shadow-sm transition-colors hover:border-primary-300">
                 <div>
-                  <p className="text-xs font-bold text-primary-700">{lesson.topic}</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-primary-700">{lesson.topic}</p>
+                    <StandaloneBookmarkButton itemType="LESSON" itemId={lesson.id} label={lesson.title} />
+                  </div>
                   <h2 className="mt-1 break-words font-display text-lg font-bold text-dark-900">{lesson.title}</h2>
                   {lesson.description && <p className="mt-2 break-words text-sm text-dark-500">{lesson.description}</p>}
                 </div>

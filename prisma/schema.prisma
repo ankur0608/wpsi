@@ -52,6 +52,7 @@ model User {
     answers         MCQAnswer[]
     progress        UserProgress[]
     bookmarks       Bookmark[]
+    bookmarkCollections BookmarkCollection[]
     testSubmissions TestSubmission[]
     notifications   Notification[]
     devices         Device[]
@@ -115,6 +116,7 @@ enum PyqLanguage {
     English
     Gujarati
     Hindi
+    English_Gujarati
 }
 
 model PreviousYearPaper {
@@ -255,9 +257,50 @@ model Admin {
     facebook  String?
     twitter   String?
     youtube   String?
-    role      AdminRole @default(SUPER_ADMIN)
-    exams     Exam[]    @relation("AdminExams")
-    createdAt DateTime  @default(now())
+    role         AdminRole            @default(SUPER_ADMIN)
+    allowedPages String[]             @default([])
+    exams        Exam[]               @relation("AdminExams")
+    providerApplication ProviderApplication?
+    createdAt    DateTime             @default(now())
+}
+
+model ProviderApplication {
+    id               String   @id @default(cuid())
+    type             String   // "institute" | "teacher"
+    legalName        String
+    contactName      String?
+    designation      String?
+    email            String   @unique
+    mobile           String
+    passwordHash     String?
+    displayName      String
+    bio              String
+    city             String
+    state            String
+    experience       Int
+    qualification    String?
+    mode             String
+    website          String?
+    youtube          String?
+    social           String?
+    languages        String[] @default([])
+    exams            String[] @default([])
+    otherExam        String?
+    subjects         String[] @default([])
+    otherSubject     String?
+    content          String[] @default([])
+    access           String[] @default([])
+    courseUrl        String?
+    proofType        String
+    verificationLink String?
+    rightsAccepted   Boolean  @default(false)
+    accuracyAccepted Boolean  @default(false)
+    consentAccepted  Boolean  @default(false)
+    status           String   @default("PENDING") // "PENDING" | "APPROVED" | "REJECTED"
+    adminId          Int?     @unique
+    admin            Admin?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
+    createdAt        DateTime @default(now())
+    updatedAt        DateTime @updatedAt
 }
 
 model PracticeMcq {
@@ -351,16 +394,37 @@ model UploadedImage {
     @@index([mockTestId])
 }
 
-model Bookmark {
-    id        String   @id @default(cuid())
+model BookmarkCollection {
+    id        String     @id @default(cuid())
     userId    String
-    user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-    mcqId     String
-    mcq       MCQ      @relation(fields: [mcqId], references: [id], onDelete: Cascade)
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+    user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+    name      String     @db.VarChar(80)
+    color     String     @default("blue") @db.VarChar(24)
+    bookmarks Bookmark[]
+    createdAt DateTime   @default(now())
+    updatedAt DateTime   @updatedAt
+
+    @@unique([userId, name])
+    @@index([userId, createdAt])
+}
+
+model Bookmark {
+    id           String              @id @default(cuid())
+    userId       String
+    user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+    itemType     String              @default("MCQ") @db.VarChar(24)
+    itemId       String?
+    mcqId        String?
+    mcq          MCQ?                @relation(fields: [mcqId], references: [id], onDelete: Cascade)
+    collectionId String?
+    collection   BookmarkCollection? @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+    createdAt    DateTime            @default(now())
+    updatedAt    DateTime            @updatedAt
 
     @@unique([userId, mcqId])
+    @@unique([userId, itemType, itemId])
+    @@index([userId, itemType, createdAt])
+    @@index([userId, collectionId])
 }
 
 model TestSubmission {
